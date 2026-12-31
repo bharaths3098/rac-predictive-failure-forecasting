@@ -4,7 +4,7 @@ unchanged.
 
 NASA C-MAPSS (turbofan engine degradation simulation, Saxena et al. 2008)
 ------------------------------------------------------------------------
-Download ``CMAPSSData.zip`` yourself from the NASA Prognostics Data Repository
+Download the "Turbofan Engine Degradation Simulation Data Set" yourself from the NASA Prognostics Data Repository
 (https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/)
 and pass the zip or the extracted folder::
 
@@ -34,14 +34,37 @@ KEEP_SENSORS = [2, 3, 4, 7, 8, 9, 11, 12, 13, 14, 15, 17, 20, 21]
 COLS = ["engine", "cycle"] + [f"set{i}" for i in (1, 2, 3)] + [f"m{i}" for i in range(1, 22)]
 
 
+def _find_in_zip(z: zipfile.ZipFile, name: str, depth: int = 0) -> bytes | None:
+    """Return the bytes of ``name`` from a zip, looking into nested zips (NASA wraps CMAPSSData.zip in a bundle)."""
+    for n in z.namelist():
+        if n == name or n.endswith("/" + name):
+            return z.read(n)
+    if depth < 2:
+        for n in z.namelist():
+            if n.lower().endswith(".zip"):
+                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                    hit = _find_in_zip(inner, name, depth + 1)
+                if hit is not None:
+                    return hit
+    return None
+
+
 def _read(src: Path, name: str) -> str:
+    src = Path(src).expanduser()
     if src.is_file() and src.suffix == ".zip":
         with zipfile.ZipFile(src) as z:
-            match = [n for n in z.namelist() if n.endswith("/" + name) or n == name]
-            if not match:
-                raise FileNotFoundError(f"{name} not in {src}")
-            return z.read(match[0]).decode()
-    return (src / name).read_text()
+            hit = _find_in_zip(z, name)
+        if hit is None:
+            raise FileNotFoundError(f"{name} not found in {src}")
+        return hit.decode()
+    if (src / name).exists():
+        return (src / name).read_text()
+    for z in sorted(src.glob("**/*.zip")):  # a folder that contains the downloaded zip
+        with zipfile.ZipFile(z) as zf:
+            hit = _find_in_zip(zf, name)
+        if hit is not None:
+            return hit.decode()
+    raise FileNotFoundError(f"{name} not found under {src}")
 
 
 def parse_cmapss_text(train_txt: str, test_txt: str, rul_txt: str) -> tuple[pd.DataFrame, pd.DataFrame]:

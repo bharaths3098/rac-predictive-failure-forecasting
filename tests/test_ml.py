@@ -80,3 +80,18 @@ def test_cmapss_parser_roundtrip():
     assert tr[tr.engine == 1]["rul"].iloc[-1] == 0
     # test RUL reconstructed from the final-RUL file: RUL(t) = 7 + (4 - t)
     assert te["rul"].tolist() == [10, 9, 8, 7]
+
+
+def test_cmapss_reader_finds_files_in_nested_zip(tmp_path):
+    import zipfile
+
+    inner = tmp_path / "CMAPSSData.zip"
+    with zipfile.ZipFile(inner, "w") as z:
+        z.writestr("train_FD001.txt", "1 1 0 0 100 " + " ".join(["1.0"] * 21) + "\n")
+    outer = tmp_path / "bundle.zip"
+    with zipfile.ZipFile(outer, "w") as z:
+        z.write(inner, "6. Turbofan/CMAPSSData.zip")
+    assert real_data._read(outer, "train_FD001.txt").startswith("1 1 0 0 100")
+    assert real_data._read(tmp_path, "train_FD001.txt").startswith("1 1 0 0 100")  # folder containing zips
+    with pytest.raises(FileNotFoundError):
+        real_data._read(outer, "missing.txt")

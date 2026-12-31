@@ -31,19 +31,38 @@ Splits (all by engine, never by window):
 
 ## Using the real C-MAPSS data
 
-1. Download `CMAPSSData.zip` from the NASA Prognostics Data Repository (check the current download page and the data terms).
-2. Convert, train and serve:
+1. Download the *Turbofan Engine Degradation Simulation Data Set* from the NASA Prognostics Data Repository
+   (https://www.nasa.gov/ames/intelligent-systems/pcoe-2/pcoe-data-set-repository/; check the current download link and the data terms).
+   The converter accepts the downloaded zip as it is, including a zip that contains `CMAPSSData.zip`, or the extracted folder.
+2. Convert, train and export in one step (the synthetic models and results are not touched; output goes to `data/cmapss_fd001/` and `runs/cmapss_fd001/`):
 
 ```bash
-python ml/real_data.py cmapss --src ~/Downloads/CMAPSSData.zip --subset FD001 --shift-subset FD003 --out data/cmapss_fd001
-python ml/train.py --data data/cmapss_fd001 --out runs/cmapss_fd001
-cp runs/cmapss_fd001/models/*.json models/        # serve the new model; restart the services
+make cmapss SRC=~/Downloads/<downloaded file>.zip
 ```
+
+   which runs `ml/real_data.py cmapss --subset FD001 --shift-subset FD003`, then `ml/train.py` on the converted data, then the analysis, so that the Models tab of the console
+   gets a second dataset switch.
 
 The adapter keeps the 14 sensors that carry signal in FD001 (2, 3, 4, 7, 8, 9, 11, 12, 13, 14, 15, 17, 20, 21), maps the three operating
 settings to `op1`–`op3`, splits the official training engines 80/20 into train and validation by engine, and rebuilds window-level RUL
 labels for the official test engines from the published final-RUL file. Because the schema (14 sensors, 3 settings) is unchanged,
-the services and the load generator need no modification.
+the services and the load generator need no modification. The official test engines end before failure, so their windows contain few positive labels; the validation engines run to failure.
+
+## Real-time replay
+
+The load generator paces every engine on its own clock, so the dataset behaves like a live fleet:
+
+```bash
+bash scripts/demo_cmapss.sh                                   # one reading per engine per second (real time)
+CYCLE_SECONDS=0.2 bash scripts/demo_cmapss.sh                 # five times faster
+SPLIT=test bash scripts/demo_cmapss.sh                        # official test engines instead of the run-to-failure validation engines
+```
+
+Each C-MAPSS engine becomes one asset named `E<engine id>` and publishes its cycles in order over MQTT (`rac/E<id>/telemetry`), starting at a random point of its life; the service windows the samples, predicts risk and remaining life,
+and the console ranks the fleet. A C-MAPSS cycle is a flight, not a time interval, so "real time" means one cycle per `CYCLE_SECONDS` of wall-clock time. The same flags work with HTTP:
+`rac-loadgen --data data/cmapss_fd001/val.csv --assets 0 --asset-from-engine --cycle-seconds 1`.
+
+To stream from a physical sensor instead, publish the same JSON message to `rac/<asset>/telemetry` on the broker (see `docs/ARCHITECTURE.md` §2). The model must be trained on the sensors you actually have: replace the converter step by a loader for your data in the same CSV schema.
 
 Reference for the benchmark: A. Saxena, K. Goebel, D. Simon and N. Eklund, "Damage propagation modeling for aircraft engine run-to-failure simulation",
 International Conference on Prognostics and Health Management, 2008. (Verify the details against the original before citing.)

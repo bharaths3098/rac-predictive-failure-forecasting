@@ -275,10 +275,12 @@ def main():
     plan = json.loads((RAW / "plan.json").read_text()) if (RAW / "plan.json").exists() else {}
     env = json.loads((RAW / "env.json").read_text()) if (RAW / "env.json").exists() else {}
     ml = json.loads((ROOT / "results" / "ml_metrics.json").read_text()) if (ROOT / "results" / "ml_metrics.json").exists() else {}
+    real_p = ROOT / "runs" / "cmapss_fd001" / "results" / "ml_metrics.json"
+    ml_real = json.loads(real_p.read_text()) if real_p.exists() else None
     burn = json.loads((ROOT / "results" / "burn_metrics.json").read_text()) if (ROOT / "results" / "burn_metrics.json").exists() else None
     qm = json.loads((OUT / "queue_model.json").read_text()) if (OUT / "queue_model.json").exists() else None
     data = {
-        "env": env, "plan": plan, "ml": ml, "burn": burn, "queue_model": qm,
+        "env": env, "plan": plan, "ml": ml, "ml_real": ml_real, "burn": burn, "queue_model": qm,
         "summary": json.loads(summ.to_json(orient="records")),
         "comparisons": json.loads(comps.to_json(orient="records")) if len(comps) else [],
         "runs": json.loads(df.drop(columns=["file"]).to_json(orient="records")),

@@ -176,7 +176,7 @@ async fn model_info(state: web::Data<AppState>) -> HttpResponse {
         "classifier": {"trees": c.classifier.n_trees(), "nodes": c.classifier.n_nodes()},
         "rul": {"trees": c.rul.n_trees(), "nodes": c.rul.n_nodes()},
         "model_file_bytes": state.model_bytes,
-        "runtime": "rust", "version": env!("CARGO_PKG_VERSION"),
+        "dataset": c.dataset, "runtime": "rust", "version": env!("CARGO_PKG_VERSION"),
     }))
 }
 

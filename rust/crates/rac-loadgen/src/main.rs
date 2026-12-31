@@ -40,6 +40,12 @@ struct Args {
     /// Aggregate messages per second (open-loop profiles)
     #[arg(long, default_value_t = 2000.0)]
     rate: f64,
+    /// Real-time pacing: every asset emits one cycle every this many seconds (overrides --rate; 1.0 = one reading per second)
+    #[arg(long, default_value_t = 0.0)]
+    cycle_seconds: f64,
+    /// One asset per engine of the CSV, named E<engine id> (use with --assets 0 for "all engines")
+    #[arg(long)]
+    asset_from_engine: bool,
     #[arg(long, default_value_t = 30.0)]
     duration: f64,
     #[arg(long, default_value_t = 5.0)]
@@ -78,7 +84,7 @@ struct Args {
 }
 
 // ------------------------------------------------------------------ data ----
-fn load_bodies(path: &str, assets: usize) -> Vec<Vec<Vec<u8>>> {
+fn load_bodies(path: &str, assets: usize, from_engine: bool) -> Vec<(String, Vec<Vec<u8>>)> {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
     let mut lines = text.lines();
     let header: Vec<&str> = lines.next().expect("empty csv").split(',').collect();
@@ -100,12 +106,16 @@ fn load_bodies(path: &str, assets: usize) -> Vec<Vec<Vec<u8>>> {
         let tail = format!("\"op\":[{}],\"s\":[{}]}}", ops.join(","), sens.join(","));
         engines.last_mut().unwrap().1.push((f[icyc].parse().unwrap(), tail));
     }
-    (0..assets)
+    let n = if assets == 0 { engines.len() } else { assets };
+    (0..n)
         .map(|a| {
-            let (_, rows) = &engines[a % engines.len()];
-            rows.iter()
-                .map(|(cyc, tail)| format!("{{\"asset\":\"A{a:04}\",\"cycle\":{cyc},{tail}").into_bytes())
-                .collect()
+            let (eid, rows) = &engines[a % engines.len()];
+            let name = if from_engine && a < engines.len() { format!("E{eid}") } else { format!("A{a:04}") };
+            let bodies = rows
+                .iter()
+                .map(|(cyc, tail)| format!("{{\"asset\":\"{name}\",\"cycle\":{cyc},{tail}").into_bytes())
+                .collect();
+            (name, bodies)
         })
         .collect()
 }
@@ -257,6 +267,7 @@ struct Counters {
 }
 
 struct Shared {
+    n_assets: usize,
     mqtt: Option<tokio::sync::Mutex<TcpStream>>,
     args: Args,
     targets: Vec<Target>,
@@ -384,10 +395,10 @@ fn rate_mult(a: &Args, rel: f64) -> f64 {
     1.0
 }
 
-async fn asset_task(sh: Arc<Shared>, idx: usize, bodies: Arc<Vec<Vec<u8>>>, start_cycle: usize, seed: u64) {
+async fn asset_task(sh: Arc<Shared>, idx: usize, name: String, bodies: Arc<Vec<Vec<u8>>>, start_cycle: usize, seed: u64) {
     let a = &sh.args;
     let mut rng = StdRng::seed_from_u64(seed);
-    let period = a.assets as f64 / a.rate;
+    let period = sh.n_assets as f64 / a.rate;
     let mut due = rng.gen::<f64>() * period; // phase spread over one period
     let mut k = start_cycle % bodies.len();
     let ti = idx % sh.targets.len();
@@ -415,8 +426,7 @@ async fn asset_task(sh: Arc<Shared>, idx: usize, bodies: Arc<Vec<Vec<u8>>>, star
         }
         sh.record_sent(due);
         if let Some(m) = &sh.mqtt {
-            let asset = format!("A{idx:04}");
-            let _ = m.lock().await.write_all(&mqtt_publish_packet(&asset, &body)).await;
+            let _ = m.lock().await.write_all(&mqtt_publish_packet(&name, &body)).await;
             k = (k + 1) % bodies.len();
             due += period / rate_mult(a, due);
             continue;
@@ -497,7 +507,7 @@ fn hist_summary(h: &Histogram<u64>) -> serde_json::Value {
 
 #[tokio::main]
 async fn main() {
-    let args = Args::parse();
+    let mut args = Args::parse();
     let targets: Vec<Target> = args
         .targets
         .split(',')
@@ -527,7 +537,14 @@ async fn main() {
         }
     }
 
-    let bodies: Vec<Arc<Vec<Vec<u8>>>> = load_bodies(&args.data, args.assets).into_iter().map(Arc::new).collect();
+    let loaded = load_bodies(&args.data, args.assets, args.asset_from_engine);
+    let n_assets = loaded.len();
+    if args.cycle_seconds > 0.0 {
+        args.rate = n_assets as f64 / args.cycle_seconds;
+        args.assets = n_assets;
+    }
+    let names: Vec<String> = loaded.iter().map(|(n, _)| n.clone()).collect();
+    let bodies: Vec<Arc<Vec<Vec<u8>>>> = loaded.into_iter().map(|(_, b)| Arc::new(b)).collect();
     let n_bins = ((args.duration + args.warmup).ceil() as usize + 15).min(7200);
     let mqtt = if args.transport == "mqtt" {
         Some(tokio::sync::Mutex::new(mqtt_connect(&args.mqtt_addr).await.expect("cannot connect to the MQTT broker")))
@@ -535,6 +552,7 @@ async fn main() {
         None
     };
     let sh = Arc::new(Shared {
+        n_assets,
         mqtt,
         args: args.clone(),
         targets,
@@ -567,7 +585,7 @@ async fn main() {
     } else {
         for (i, b) in bodies.into_iter().enumerate() {
             let start_cycle = if args.stagger { rng.gen_range(0..b.len().max(1)) } else { 0 };
-            handles.push(tokio::spawn(asset_task(sh.clone(), i, b, start_cycle, args.seed * 1_000_003 + i as u64)));
+            handles.push(tokio::spawn(asset_task(sh.clone(), i, names[i].clone(), b, start_cycle, args.seed * 1_000_003 + i as u64)));
         }
     }
     for h in handles {

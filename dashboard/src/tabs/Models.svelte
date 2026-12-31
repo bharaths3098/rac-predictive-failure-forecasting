@@ -3,7 +3,8 @@
   import LineChart from '../lib/LineChart.svelte';
 
   let { data } = $props();
-  const ml = $derived(data?.ml);
+  let ds = $state('synthetic');
+  const ml = $derived(ds === 'real' && data?.ml_real ? data.ml_real : data?.ml);
   const NAMES = { logreg: 'Logistic regression', random_forest: 'Random forest', xgboost: 'XGBoost (served)', svm_rbf: 'SVM (RBF)' };
   const ci = (m, k) => (m.test.ci95?.[k] ? `${m.test.ci95[k][0].toFixed(3)}–${m.test.ci95[k][1].toFixed(3)}` : '');
   const rob = $derived(
@@ -16,12 +17,18 @@
   <p class="muted">No model results found. Run <span class="mono">make train</span>.</p>
 {:else}
   <div class="grid" style="gap:18px">
+    {#if data.ml_real}
+      <div class="seg" role="group" aria-label="Dataset" style="width:fit-content">
+        <button class:on={ds === 'synthetic'} onclick={() => (ds = 'synthetic')}>Synthetic fleet</button>
+        <button class:on={ds === 'real'} onclick={() => (ds = 'real')}>{data.ml_real.dataset ?? 'Real dataset'}</button>
+      </div>
+    {/if}
     <div class="panel">
       <h2>Forecasting models (RQ3)</h2>
       <p class="muted" style="margin:4px 0 0">
         Failure label: remaining useful life ≤ {ml.horizon_cycles} cycles. Features: {ml.n_features} window statistics over the last {ml.window} cycles.
         Splits are by <b>asset</b> (no engine appears in two splits). CIs are engine-level cluster bootstrap (500 resamples).
-        {#if ml.synthetic}<b style="color:var(--warn)">Synthetic fleet — not a real benchmark result.</b>{/if}
+        {#if ml.synthetic}<b style="color:var(--warn)">Synthetic fleet — not a real benchmark result.</b>{:else}<b style="color:var(--ok)">Real dataset: {ml.dataset}.</b>{/if}
       </p>
     </div>
 
@@ -128,5 +135,8 @@
 {/if}
 
 <style>
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { padding: 6px 16px; background: var(--panel-2); border: none; }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
   .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 </style>

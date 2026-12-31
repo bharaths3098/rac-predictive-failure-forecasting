@@ -8,7 +8,7 @@ MVN ?= mvn
 export CARGO_TARGET_DIR
 export RAC_PYTHON := $(PY)
 
-.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo clean
+.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo cmapss demo-cmapss clean
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/' | column -t -s'-' ; true
 
@@ -51,6 +51,14 @@ analyze: ## statistics, figures, queueing model, dashboard data and result table
 
 demo: build dashboard ## start broker + service + simulator and serve the dashboard on :8080
 	bash scripts/demo.sh
+
+cmapss: ## convert NASA C-MAPSS (SRC=path/to/CMAPSSData.zip), train on it, export the model to runs/cmapss_fd001
+	cd ml && $(PY) real_data.py cmapss --src $(SRC) --subset FD001 --shift-subset FD003 --out ../data/cmapss_fd001
+	cd ml && $(PY) -W ignore train.py --data ../data/cmapss_fd001 --out ../runs/cmapss_fd001
+	$(PY) bench/analyze.py
+
+demo-cmapss: build dashboard ## real-time replay of C-MAPSS (1 reading per engine per second; CYCLE_SECONDS=0.2 to accelerate)
+	bash scripts/demo_cmapss.sh
 
 clean:
 	rm -rf results/raw dashboard/dist

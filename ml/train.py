@@ -182,6 +182,9 @@ def main():
     (root / "results" / "figures").mkdir(parents=True, exist_ok=True)
     (root / "data" / "golden").mkdir(parents=True, exist_ok=True)
     data = Path(args.data)
+    dmeta = json.loads((data / "meta.json").read_text()) if (data / "meta.json").exists() else {}
+    synthetic = bool(dmeta.get("synthetic", True))
+    dataset = dmeta.get("source", "synthetic fleet (ml/synth.py)")
     dfs = {s: pd.read_csv(data / f"{s}.csv") for s in ("train", "val", "test", "test_shift")}
 
     feats = {}
@@ -227,7 +230,7 @@ def main():
         fit_time["svm_rbf"] = time.perf_counter() - t0
 
     results = {"horizon_cycles": HORIZON, "window": WINDOW, "n_features": N_FEATURES,
-               "synthetic": True, "classification": {}, "regression": {}, "robustness": {}}
+               "synthetic": synthetic, "classification": {}, "regression": {}, "robustness": {}}
     probs = {}
     for name, m in models.items():
         pva = m.predict_proba(Xva)[:, 1]
@@ -312,9 +315,11 @@ def main():
     xgb_clf.get_booster()[:best_c].save_model(str(root / "models" / "xgb_clf.json"))
     xgb_reg.get_booster()[:best_r].save_model(str(root / "models" / "xgb_rul.json"))
 
+    if not synthetic:
+        results["dataset"] = dataset
     export = {
         "version": 1,
-        "synthetic": True,
+        "synthetic": synthetic,
         "window": WINDOW,
         "n_sensors": N_SENSORS,
         "n_ops": len(OP_NAMES),
@@ -326,6 +331,8 @@ def main():
         "classifier": clf_exp,
         "rul": reg_exp,
     }
+    if not synthetic:
+        export["dataset"] = dataset
     (root / "models" / "export.json").write_text(json.dumps(export, separators=(",", ":")))
     (root / "models" / "export_pretty_meta.json").write_text(json.dumps(
         {k: v for k, v in export.items() if k not in ("classifier", "rul")}, indent=2))

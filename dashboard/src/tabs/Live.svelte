@@ -19,11 +19,13 @@
 
   const warn = $derived(model?.warn_threshold ?? replay?.warn ?? 0.2);
   const crit = $derived(model?.critical_threshold ?? replay?.critical ?? 0.8);
-  const sorted = $derived([...fleet].filter((a) => a.ready).sort((a, b) => b.risk - a.risk));
+  const ranked = $derived([...fleet].filter((a) => a.ready).sort((a, b) => b.risk - a.risk));
+  const SHOW = 60; // a hundred-engine fleet stays readable: the highest-risk assets are listed
+  const sorted = $derived(ranked.slice(0, SHOW));
   const warming = $derived(fleet.filter((a) => !a.ready).length);
   const nCrit = $derived(fleet.filter((a) => a.alert === 'critical').length);
   const nWarn = $derived(fleet.filter((a) => a.alert === 'warn').length);
-  const meanRisk = $derived(sorted.length ? sorted.reduce((s, a) => s + a.risk, 0) / sorted.length : 0);
+  const meanRisk = $derived(ranked.length ? ranked.reduce((s, a) => s + a.risk, 0) / ranked.length : 0);
   const last = $derived(stats.length ? stats[stats.length - 1] : null);
 
   function alertOf(r) {
@@ -110,7 +112,9 @@
 <div class="grid" style="gap:16px">
   <div class="banner panel" class:replay={mode === 'replay'}>
     {#if mode === 'live'}
-      <b style="color:var(--ok)">● LIVE</b> Streaming from the Rust service. Telemetry comes from the <b>synthetic</b> test fleet replayed by <span class="mono">rac-loadgen</span>.
+      <b style="color:var(--ok)">● LIVE</b> Streaming from the Rust service.
+      {#if model && model.synthetic === false}Telemetry is the real dataset <b>{model.dataset}</b>, replayed in real time by <span class="mono">rac-loadgen</span> (one reading per engine per cycle).
+      {:else}Telemetry comes from the <b>synthetic</b> test fleet replayed by <span class="mono">rac-loadgen</span>.{/if}
     {:else if mode === 'replay'}
       <b style="color:var(--warn)">● RECORDED REPLAY</b>
       {#if STATIC}Static site: playing back the model's recorded outputs on the synthetic test fleet. Clone the repository and run <span class="mono">make demo</span> for the live service.
@@ -137,7 +141,7 @@
     <section class="panel">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
         <h2>Fleet health</h2>
-        <span class="muted">ranked by failure risk · click an asset</span>
+        <span class="muted">ranked by failure risk{ranked.length > SHOW ? ` · top ${SHOW} of ${ranked.length}` : ''} · click an asset</span>
       </div>
       <div class="cards">
         {#each sorted as a (a.asset)}

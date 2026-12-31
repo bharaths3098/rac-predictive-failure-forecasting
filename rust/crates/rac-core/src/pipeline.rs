@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 pub struct Export {
     pub version: u32,
     pub synthetic: bool,
+    #[serde(default)]
+    pub dataset: String,
     pub window: usize,
     pub n_sensors: usize,
     pub n_ops: usize,

@@ -23,6 +23,11 @@ make demo               # check that http://127.0.0.1:8080 shows live assets, th
 * In a second terminal: `curl -s localhost:8080/metrics | head` and `curl -s localhost:8080/v1/model`.
 * Fallback without the service: open `dashboard/dist/index.html` through any static server; the page switches to the recorded replay and says so.
 
+## 2b. Real data in real time (after `make cmapss`)
+
+* `bash scripts/demo_cmapss.sh` replays the real C-MAPSS engines, one reading per engine per second; the banner of the Live tab names the dataset.
+* Use `CYCLE_SECONDS=0.2` to watch an engine reach failure within a minute.
+
 ## 3. Forecasting models (2 min) — tab *Models*
 
 * Four baselines on identical splits; confidence intervals come from an engine-level bootstrap.
