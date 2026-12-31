@@ -50,7 +50,8 @@
         </tbody>
       </table>
       <p class="muted" style="margin-top:8px">
-        "Shifted" = held-out engines with 1.5× sensor noise and 2× unit-to-unit spread. 1-row inference is the scikit-learn / XGBoost Python call, not the Rust path.
+        {#if ml.synthetic}"Shifted" = held-out engines with 1.5× sensor noise and 2× unit-to-unit spread.{:else}"Shifted" = the 100 FD003 test engines, which contain a second fault mode (fan degradation) that the FD001 models never saw.{/if}
+        1-row inference is the scikit-learn / XGBoost Python call, not the Rust path.
       </p>
     </section>
 
@@ -58,7 +59,7 @@
       <section class="panel scroll-x">
         <h3>Remaining useful life</h3>
         <table>
-          <thead><tr><th>Model</th><th>RMSE, all windows</th><th>RMSE, last window</th><th>NASA score, last window</th><th>RMSE shifted (last)</th></tr></thead>
+          <thead><tr><th>Model</th><th>RMSE (all)</th><th>RMSE (last)</th><th>NASA score (last)</th><th>RMSE shifted</th></tr></thead>
           <tbody>
             {#each Object.entries(ml.regression) as [k, m]}
               <tr><td>{NAMES[k] ?? k}</td><td class="mono">{m.test.rmse.toFixed(2)}</td><td class="mono">{m.test.last_window?.rmse.toFixed(2) ?? '–'}</td><td class="mono">{m.test.last_window ? fmt.n(m.test.last_window.nasa_score) : '–'}</td><td class="mono">{m.test_shift.last_window?.rmse.toFixed(2) ?? '–'}</td></tr>
@@ -91,7 +92,7 @@
       </div>
     </section>
 
-    {#if data.burn}
+    {#if data.burn && ds === 'synthetic'}
       {@const b = data.burn}
       <section class="panel scroll-x">
         <h3>Burn MLP versus XGBoost trees, both in Rust</h3>
@@ -138,5 +139,5 @@
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { padding: 6px 16px; background: var(--panel-2); border: none; }
   .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
-  .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .two { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
 </style>

@@ -64,6 +64,16 @@ python scripts/verify_repro.py     # data, models and analysis reproduce byte-fo
 
 `make help` lists all targets. The build directories can be redirected with `CARGO_TARGET_DIR` and `VENV`.
 
+## Screenshots
+
+| Stack Arena (live: five stacks, same data) | Stack results (controlled measurements) |
+|---|---|
+| ![Stack Arena](docs/screenshots/02_stack_arena_live.png) | ![Stack results](docs/screenshots/03_stack_results.png) |
+| **ML frameworks (Burn, PyTorch, TensorFlow, NumPy, Java)** | **Live fleet** |
+| ![ML frameworks](docs/screenshots/04_ml_frameworks.png) | ![Live fleet](docs/screenshots/01_live_fleet.png) |
+
+More, with captions and caveats, in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md): service benchmarks, models on synthetic and real NASA C-MAPSS data, and the five stacks' own dashboards.
+
 ## Results at a glance
 
 Medians of five independent runs on the synthetic fleet, one laptop CPU (details and intervals in [docs/RESULTS.md](docs/RESULTS.md)).
