@@ -155,7 +155,7 @@ Measured {data.env?.timestamp}</div>
 {/if}
 
 <style>
-  .three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 8px; }
+  .three { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); margin-top: 8px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { padding: 6px 16px; background: var(--panel-2); border: none; }
   .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
