@@ -12,6 +12,8 @@ The repository turns the proposal into something that runs and can be measured:
 * a **Svelte operations console** (live fleet, benchmarks, models, architecture) and a Grafana/Prometheus/Cassandra/MQTT deployment;
 * a **Burn** (Rust) neural model, a **queueing model** of burst traffic and complete documentation.
 
+**Live console (static, recorded replay and results):** https://bharaths3098.github.io/rac-predictive-failure-forecasting/
+
 > **Data status.** Every forecasting and benchmark number in this repository comes from a *synthetic* run-to-failure fleet.
 > The adapters for NASA C-MAPSS are in place; no real dataset has been run yet. See [docs/DATASETS.md](docs/DATASETS.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -73,7 +75,7 @@ Medians of five independent runs on the synthetic fleet, one laptop CPU (details
 ## Publishing the console (GitHub Pages)
 
 `.github/workflows/pages.yml` builds the dashboard as a static site (recorded replay and the benchmark, model and architecture tabs; no backend) and deploys it on every push to `main`.
-One-off setting: repository *Settings → Pages → Source: GitHub Actions*. GitHub Pages from a private repository needs a paid plan; otherwise the repository must be public.
+One-off setting: repository *Settings → Pages → Source: GitHub Actions* (already set for this repository). GitHub Pages from a private repository needs a paid plan; otherwise the repository must be public.
 
 ## How the pieces fit
 
