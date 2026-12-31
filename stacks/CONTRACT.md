@@ -23,7 +23,7 @@ alert feed. Charts are drawn with d3 scales and shapes in all three frameworks s
 ## Metrics reported by every frontend
 
 When embedded in the Stack Arena (or with `?metrics=1`) a frontend posts to `window.parent` messages
-`{type: "rac-metrics", stack, e2e_ms, paint_ms, render_ms, updates, heap_mb, long_tasks, fps}` after every applied batch (once per second):
+`{type: "rac-metrics", stack, e2e_ms, paint_ms, render_ms, render_mean_ms, updates, heap_mb, long_tasks, fps}` after every applied batch (once per second):
 
 * `e2e_ms` — median over the batch of `now − ingest_ms` taken when the framework has flushed its DOM update (telemetry arrival at the service → screen content updated; works in hidden frames);
 * `paint_ms` — the same measured after the next painted frame (absent when the frame is never painted, e.g. off-screen);

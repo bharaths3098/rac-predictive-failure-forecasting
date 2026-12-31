@@ -56,19 +56,33 @@
       case 'cpu': return last && prev && last.t > prev.t ? (last.cpu_s - prev.cpu_s) / (last.t - prev.t) : null;
       case 'rss': return last ? last.rss_mb : null;
       case 'e2e': return med(fe.map((x) => x.e2e_ms));
-      case 'render': return med(fe.map((x) => x.render_ms));
+      case 'render': return recordedMode ? med(fe.map((x) => x.render_ms)) : med(fe.map((x) => x.render_mean_ms ?? x.render_ms));
       case 'heap': return med(fe.map((x) => x.heap_mb));
       case 'fps': { const f = med(fe.map((x) => x.fps)); return f ? f : null; } // 0 means the frame is not visible
       case 'long': return fe.length ? fe.reduce((s, x) => s + (x.long_tasks ?? 0), 0) / fe.length : null;
     }
   }
-  const best = (key, lower) => {
-    const vals = STACKS.map((s) => [s.id, value(s.id, key)]).filter(([, v]) => v != null);
-    if (vals.length < 2) return null;
-    return vals.reduce((a, b) => ((lower ? b[1] < a[1] : b[1] > a[1]) ? b : a))[0];
-  };
+  // A stack leads a metric only when it beats the runner-up by at least 10 %; closer values are a tie, not a win.
+  const TOL = 1.1;
+  const ranking = (key, lower) =>
+    STACKS.map((s) => ({ s, v: value(s.id, key) })).filter((x) => x.v != null).sort((a, b) => (lower ? a.v - b.v : b.v - a.v));
+  function best(key, lower) {
+    const r = ranking(key, lower);
+    if (r.length < 2) return null;
+    const [a, b] = [r[0].v, r[1].v];
+    const ok = lower ? (a === 0 ? b > 0 : b / a >= TOL) : (b === 0 ? a > 0 : a / b >= TOL);
+    return ok ? r[0].s.id : null;
+  }
+  const leaders = $derived(METRICS.map((m) => ({ m, id: best(m.key, m.lower), n: ranking(m.key, m.lower).length })).filter((x) => x.n >= 2));
+  const wins = $derived(Object.fromEntries(STACKS.map((s) => [s.id, {
+    backend: leaders.filter((l) => l.id === s.id && l.m.side === 'backend').length,
+    frontend: leaders.filter((l) => l.id === s.id && l.m.side === 'frontend').length,
+  }])));
+  const total = (side) => leaders.filter((l) => l.m.side === side).length;
+  const leadingStack = $derived(STACKS.map((s) => [s, wins[s.id].backend + wins[s.id].frontend]).sort((a, b) => b[1] - a[1])[0]);
+  const rankLine = (key, lower, unit) => ranking(key, lower).map((x, i) => `${i + 1}. ${x.s.label} ${fmtv(x.v, unit)}`).join('  ·  ');
   const fmtv = (v, unit) => (v == null ? '–' : unit === 'cores' ? v.toFixed(2) : unit === 'MB' || unit === 'fps' ? v.toFixed(0) : v.toFixed(unit === '/s' ? 1 : 2));
-  const series = (key) => STACKS.map((s) => ({ name: s.label, color: s.color, y: live[s.id].fe.map((m) => m[key]), x: live[s.id].fe.map((_, i) => i) }));
+  const series = (key) => STACKS.map((s) => ({ name: s.label, color: s.color, y: live[s.id].fe.map((m) => m[key] ?? m.render_ms), x: live[s.id].fe.map((_, i) => i) }));
   const up = $derived(STACKS.filter((s) => live[s.id].up).length);
   const recordedMode = $derived(STATIC || (up === 0 && !!data?.stack_results));
 </script>
@@ -104,6 +118,33 @@
     {/if}
   </section>
 
+  <section class="panel">
+    <h3>Who is winning {recordedMode ? '(recorded readings)' : 'right now'}?</h3>
+    <p class="muted" style="max-width:900px">A stack <b>wins a metric</b> when it beats the runner-up by at least 10 %; closer values count as a tie, because differences inside measurement noise are not wins. Lower is better except for frames per second.</p>
+    <div class="chips">
+      {#each STACKS as s}
+        <div class="chip" class:lead={leadingStack && leadingStack[1] > 0 && leadingStack[0].id === s.id} style={`border-color:${s.color}`}>
+          <b style={`color:${s.color}`}>{s.label}</b>
+          <span class="big">{wins[s.id].backend + wins[s.id].frontend}</span>
+          <span class="muted">wins: {wins[s.id].backend} of {total('backend')} backend · {wins[s.id].frontend} of {total('frontend')} frontend</span>
+        </div>
+      {/each}
+    </div>
+    <p style="margin-top:10px">
+      {#if leadingStack && leadingStack[1] > 0}
+        <b>Overall: {leadingStack[0].label}</b> leads on {leadingStack[1]} of {leaders.length} metrics.
+      {:else}No clear leader yet.{/if}
+      {#each ['backend', 'frontend'] as side}
+        {@const top = STACKS.map((s) => [s, wins[s.id][side]]).sort((a, b) => b[1] - a[1])[0]}
+        {#if total(side)}
+          <br /><b>{side === 'backend' ? 'Backend (the prediction service)' : 'Frontend (the browser dashboard)'}:</b>
+          {#if top[1] > 0}{top[0].label} leads on {top[1]} of {total(side)} metrics;{:else}no clear leader;{/if}
+          {leaders.filter((l) => l.m.side === side && !l.id).length} of {total(side)} are ties.
+        {/if}
+      {/each}
+    </p>
+  </section>
+
   <section class="panel scroll-x">
     <h3>{recordedMode ? 'Scoreboard (recorded)' : 'Live scoreboard'}</h3>
     <p class="muted">{recordedMode ? 'Medians of five controlled runs;' : 'Medians of the last few seconds;'} the best value in each row is highlighted. Hover a metric name to see what it means.</p>
@@ -113,9 +154,9 @@
         {#each ['backend', 'frontend'] as side}
           <tr><td colspan="6" class="muted" style="text-align:left;text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding-top:12px">{side === 'backend' ? 'Backend — the prediction service' : 'Frontend — the browser dashboard'}</td></tr>
           {#each METRICS.filter((m) => m.side === side) as m}
-            {@const b = best(m.key, m.lower)}
+            {@const b = leaders.find((l) => l.m.key === m.key)?.id ?? null}
             <tr>
-              <td title={m.what + ' ' + m.why} style="cursor:help">{m.label} <span class="muted">{m.unit}</span></td>
+              <td title={m.what + ' ' + m.why} style="cursor:help">{m.label} <span class="muted">{m.unit}</span>{#if leaders.find((l) => l.m.key === m.key) && !b} <span class="tie">≈ tie</span>{/if}</td>
               {#each STACKS as s}
                 <td class="mono" style={b === s.id ? 'color:var(--ok);font-weight:700' : ''}>{fmtv(value(s.id, m.key), m.unit)}</td>
               {/each}
@@ -135,12 +176,14 @@
     <section class="panel">
       <h3>Telemetry → screen over time</h3>
       <p class="muted">Lower is better. Each point is one second.</p>
+      <p class="rank">{rankLine('e2e', true, 'ms')}</p>
       <LineChart series={series('e2e_ms')} yMin={0} yLabel="ms" xLabel="seconds" height={230} />
     </section>
     <section class="panel">
       <h3>Frontend render time over time</h3>
-      <p class="muted">Time the framework needs to apply a batch of updates.</p>
-      <LineChart series={series('render_ms')} yMin={0} yLabel="ms" xLabel="seconds" height={230} />
+      <p class="muted">Average time per second the framework needs to apply a batch of updates.</p>
+      <p class="rank">{rankLine('render', true, 'ms')}</p>
+      <LineChart series={series('render_mean_ms')} yMin={0} yLabel="ms" xLabel="seconds" height={230} />
     </section>
   </div>
   {/if}
@@ -185,6 +228,12 @@
   .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
   .three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 8px; gap: 10px; }
   .gl { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
+  .chip { border: 2px solid; border-radius: 10px; padding: 8px 12px; display: grid; gap: 2px; background: var(--panel-2); }
+  .chip.lead { box-shadow: 0 0 0 2px var(--ok); }
+  .chip .big { font-size: 26px; font-weight: 700; }
+  .tie { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; }
+  .rank { font-size: 12px; margin: 2px 0 6px; font-variant-numeric: tabular-nums; }
   .rec { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--panel-2); }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { padding: 5px 12px; background: var(--panel); border: none; }

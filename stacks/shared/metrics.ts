@@ -41,7 +41,8 @@ export class MetricsReporter {
   private post(t: number) {
     const med = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
     const mem = (performance as any).memory?.usedJSHeapSize;
-    const msg = { type: 'rac-metrics', stack: this.stack, e2e_ms: med(this.e2e), paint_ms: med(this.paint), render_ms: med(this.render), updates: this.updates,
+    const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null); // browsers with 1 ms timers report 0 or 1: the mean recovers the fraction
+    const msg = { type: 'rac-metrics', stack: this.stack, e2e_ms: med(this.e2e), paint_ms: med(this.paint), render_ms: med(this.render), render_mean_ms: mean(this.render), updates: this.updates,
                   heap_mb: mem ? mem / 1048576 : null, long_tasks: this.longTasks, fps: this.frames / ((t - this.lastPost) / 1000), t: Date.now() };
     (window as any).__racMetrics.push(msg);
     if (window.parent !== window) window.parent.postMessage(msg, '*');

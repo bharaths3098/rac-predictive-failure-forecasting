@@ -33,7 +33,7 @@ The proposal (slides 9–13) compares a **Rust + Svelte** system with the conven
 
 ## Two ways to look at the stacks
 
-1. **Stack Arena** (dashboard tab `#arena`, `make arena`): all five stacks run at once, each fed the same telemetry from its own load generator started at the same instant, and each real dashboard is embedded and reports its own metrics. It is built to be watched; the five stacks and the page that hosts them share the CPU, so it is not for quoting.
+1. **Stack Arena** (dashboard tab `#arena`, `make arena`): all five stacks run at once, each fed the same telemetry from its own load generator started at the same instant, and each real dashboard is embedded and reports its own metrics. The Arena includes a "Who is winning" panel: a stack wins a metric only when it beats the runner-up by at least 10 %, closer values are shown as a tie, and wins are counted separately for backend and frontend metrics. It is built to be watched; the five stacks and the page that hosts them share the CPU, so it is not for quoting.
 2. **Stack results** (`#stacks`, `make stacks-bench`): one stack at a time, fresh backend and fresh page, backend / browser / load generator pinned to separate CPUs, a warm-up and a 40 s window, five repetitions at two loads (100 and 2 000 messages/s), medians with bootstrap intervals and Mann–Whitney tests. Results: [RESULTS_STACKS.md](RESULTS_STACKS.md).
 
 ## Threats to validity
