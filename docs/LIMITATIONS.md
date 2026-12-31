@@ -4,9 +4,9 @@ This file states plainly what the artefact does and does not establish.
 
 ## What is measured, and what is not
 
-* **All forecasting and systems results come from a synthetic fleet.** They demonstrate the pipeline and the
-  measurement method. They are not evidence about real equipment, and they must not be quoted as C-MAPSS,
-  XJTU-SY or cement-plant results.
+* **The systems results and the main model comparison come from a synthetic fleet.** They demonstrate the pipeline and the
+  measurement method and are not evidence about real equipment. Real-data results exist only for NASA C-MAPSS FD001 (with FD003 as a shifted set, RESULTS.md §10);
+  XJTU-SY and the cement datasets are not integrated, FD002 and FD004 were not run, and the systems benchmark was not repeated with the C-MAPSS model.
 * **The model that wins on the synthetic data is the simplest one.** Logistic regression matches or beats the tree models
   because the generator's degradation is close to linear in the window features. The served model is XGBoost because the proposal names it as the
   main tabular model and because tree ensembles are the case where a serving-stack comparison is most informative. On real data the ranking may differ;

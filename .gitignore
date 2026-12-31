@@ -10,3 +10,6 @@ results/raw/*/*.server.log
 results/raw/*/*.restart.log
 data/features/
 .pytest_cache/
+data/cmapss_fd001/
+runs/cmapss_fd001/data/
+runs/cmapss_fd001/results/test_predictions.csv

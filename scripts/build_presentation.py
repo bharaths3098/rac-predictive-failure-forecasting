@@ -66,6 +66,12 @@ def main():
                         "AUROC shifted": round(v["test_shift"]["auroc"], 3)} for k, v in ml["classification"].items()])
     cl.to_csv(OUT / "tables" / "models.csv", index=False)
     (OUT / "tables" / "models.md").write_text("# Forecasting models (synthetic fleet)\n\n" + cl.to_markdown(index=False) + "\n")
+    rp = ROOT / "runs/cmapss_fd001/results/ml_metrics.json"
+    if rp.exists():
+        r = json.loads(rp.read_text())
+        rc = pd.DataFrame([{"Model": k, "AUROC FD001": round(v["test"]["auroc"], 3), "AUPRC FD001": round(v["test"]["auprc"], 3), "AUROC FD003 (shift)": round(v["test_shift"]["auroc"], 3), "AUPRC FD003": round(v["test_shift"]["auprc"], 3)} for k, v in r["classification"].items()])
+        rr = pd.DataFrame([{"RUL model": k, "RMSE last window": round(v["test"]["last_window"]["rmse"], 2), "NASA score": round(v["test"]["last_window"]["nasa_score"]), "RMSE FD003": round(v["test_shift"]["last_window"]["rmse"], 2)} for k, v in r["regression"].items()])
+        (OUT / "tables" / "models_cmapss.md").write_text("# Real data: NASA C-MAPSS FD001 (test) and FD003 (shift)\n\n" + rc.to_markdown(index=False) + "\n\n" + rr.to_markdown(index=False) + "\n")
     print("presentation/ updated:", len(list((OUT / "figures").glob("*.png"))), "figures")
 
 

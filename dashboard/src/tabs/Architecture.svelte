@@ -79,7 +79,7 @@
   <section class="panel">
     <h3>Limits of the current evidence</h3>
     <ul style="margin:6px 0 0;padding-left:20px">
-      <li>All numbers here come from a <b>synthetic</b> degradation generator. The public benchmarks (C-MAPSS, XJTU-SY, cement datasets) are wired in through <span class="mono">ml/real_data.py</span> but are not part of these results.</li>
+      <li>The systems benchmark and the main model comparison use a <b>synthetic</b> degradation generator. The Models tab also shows models trained and tested on real NASA C-MAPSS FD001 (FD003 as a shifted set); XJTU-SY and the cement datasets are not integrated.</li>
       <li>Benchmarks ran on a single laptop-class CPU with a power-saving governor; services and load generator share the machine (disjoint, pinned CPUs). Absolute numbers are not cloud numbers.</li>
       <li>The Python baseline uses XGBoost's C++ predictor; the Rust and Java services evaluate the same trees themselves. This is a deliberate "idiomatic stack" comparison, not a language micro-benchmark.</li>
     </ul>

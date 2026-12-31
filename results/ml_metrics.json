@@ -6,7 +6,7 @@
   "classification": {
     "logreg": {
       "threshold": 0.49000000000000005,
-      "fit_seconds": 0.6988888840000982,
+      "fit_seconds": 1.6815346409985068,
       "test": {
         "auroc": 0.9870620228586559,
         "auprc": 0.9302887547929469,
@@ -53,11 +53,11 @@
           ]
         }
       },
-      "python_single_inference_us_p50": 205.99850000735387
+      "python_single_inference_us_p50": 345.50350028439425
     },
     "random_forest": {
       "threshold": 0.39,
-      "fit_seconds": 8.004777693000051,
+      "fit_seconds": 13.015737261999675,
       "test": {
         "auroc": 0.9808329288204404,
         "auprc": 0.9228394265209187,
@@ -65,7 +65,7 @@
         "precision": 0.8150633855331841,
         "recall": 0.8814516129032258,
         "brier": 0.03493687589880202,
-        "ece": 0.029856045422382495,
+        "ece": 0.0298560454223825,
         "ci95": {
           "auroc": [
             0.9703265147318586,
@@ -104,11 +104,11 @@
           ]
         }
       },
-      "python_single_inference_us_p50": 23467.61950002474
+      "python_single_inference_us_p50": 24439.984999844455
     },
     "xgboost": {
       "threshold": 0.19999999999999998,
-      "fit_seconds": 2.077534433000096,
+      "fit_seconds": 2.30468044600093,
       "test": {
         "auroc": 0.9835883235514761,
         "auprc": 0.9155998619108763,
@@ -155,11 +155,11 @@
           ]
         }
       },
-      "python_single_inference_us_p50": 148.7639999595558
+      "python_single_inference_us_p50": 188.38999949366553
     },
     "svm_rbf": {
       "threshold": 0.43000000000000005,
-      "fit_seconds": 2.9656331330000967,
+      "fit_seconds": 3.4426069439996354,
       "test": {
         "auroc": 0.9732807466572525,
         "auprc": 0.8930103420592375,
@@ -206,7 +206,7 @@
           ]
         }
       },
-      "python_single_inference_us_p50": 319.0385000380047
+      "python_single_inference_us_p50": 338.5064992471598
     }
   },
   "regression": {
@@ -214,36 +214,72 @@
       "test": {
         "rmse": 18.43627878147243,
         "mae": 14.089587172556962,
-        "nasa_score_mean": 7.666026685595551
+        "nasa_score_mean": 7.666026685595551,
+        "last_window": {
+          "n_engines": 40,
+          "rmse": 1.7152162700848193,
+          "mae": 0.5436289088902594,
+          "nasa_score": 2.8959215153477897
+        }
       },
       "test_shift": {
         "rmse": 28.325543114975094,
         "mae": 21.37108018905582,
-        "nasa_score_mean": 39.22114582021149
+        "nasa_score_mean": 39.22114582021149,
+        "last_window": {
+          "n_engines": 30,
+          "rmse": 12.723265896218315,
+          "mae": 5.382339822542236,
+          "nasa_score": 154.3062150803561
+        }
       }
     },
     "random_forest": {
       "test": {
         "rmse": 20.568206948725294,
-        "mae": 15.574515838647539,
-        "nasa_score_mean": 21.242258051030614
+        "mae": 15.574515838647535,
+        "nasa_score_mean": 21.24225805103063,
+        "last_window": {
+          "n_engines": 40,
+          "rmse": 9.016339701433473,
+          "mae": 8.026301547260859,
+          "nasa_score": 58.267958781580916
+        }
       },
       "test_shift": {
         "rmse": 35.60707045531759,
         "mae": 29.113946837759208,
-        "nasa_score_mean": 52.86250182997147
+        "nasa_score_mean": 52.86250182997147,
+        "last_window": {
+          "n_engines": 30,
+          "rmse": 20.775754731568544,
+          "mae": 14.954780168385163,
+          "nasa_score": 1991.6862288542263
+        }
       }
     },
     "xgboost": {
       "test": {
         "rmse": 19.248191018221014,
         "mae": 14.708561447858811,
-        "nasa_score_mean": 12.05659868847317
+        "nasa_score_mean": 12.05659868847317,
+        "last_window": {
+          "n_engines": 40,
+          "rmse": 8.15630520569722,
+          "mae": 7.336581218242645,
+          "nasa_score": 48.97769283164394
+        }
       },
       "test_shift": {
         "rmse": 33.75856955414306,
         "mae": 26.668853801323824,
-        "nasa_score_mean": 48.71277818438949
+        "nasa_score_mean": 48.71277818438949,
+        "last_window": {
+          "n_engines": 30,
+          "rmse": 14.791363390654837,
+          "mae": 9.249044664700826,
+          "nasa_score": 221.98567972163306
+        }
       }
     }
   },

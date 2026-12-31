@@ -1,6 +1,6 @@
 # Results
 
-All numbers below come from the synthetic fleet and were measured on one machine (Intel Core i7-1165G7, four cores with SMT, `powersave`
+The systems benchmark (§§2–6, 8) and the main model comparison (§7) use the synthetic fleet; §10 reports the forecasting models trained and evaluated on real NASA C-MAPSS data. Benchmarks were measured on one machine (Intel Core i7-1165G7, four cores with SMT, `powersave`
 governor, Linux 7.0, Rust 1.96.0, OpenJDK 21, Python 3.12, XGBoost 3.5.0). The complete tables with intervals are in
 [RESULTS_TABLES.md](RESULTS_TABLES.md) (generated from `results/summary/`); every figure referenced here is in `results/figures/`.
 Protocol, controls and threats to validity are in [METHODOLOGY.md](METHODOLOGY.md). Replication instructions are in
@@ -15,7 +15,7 @@ their SMT siblings; "1 vCPU" to a single logical CPU. Latency is measured from t
 |---|---|---|
 | RQ1 Performance | Rust sustained 68 100 requests/s at 4 vCPU, against 57 400 for Java (Rust 1.19×) and 5 500 for Python (Rust 12.4×). Peak resident memory was 10 MB for Rust, about 290 MB for Java and 794 MB for Python. Under steady load at 60 % of Python's capacity, Rust and Java had practically the same latency (p99 2.13 ms and 2.18 ms) and Python was about twice as high (4.13 ms). | Large effects, Holm-adjusted p = 0.016 for capacity and memory (the smallest value attainable with five runs per group). Rust–Java latency differences are 1–7 % and are not a meaningful separation. |
 | RQ2 Concurrency | With bursts of six times the base rate (8 400 messages/s for 2 s every 8 s) the Python service queued: p99 287 ms, back to normal about one second after each burst. Rust (p99 2.1 ms) and Java (2.3 ms) showed no queue build-up and no timeouts in any run. | The burst peaked at 10–14 % of the CPU budget of Rust and Java, so the test shows that they hold this load; it does not locate their limits (§4). |
-| RQ3 Forecasting | Quality is a property of the model, not of the serving language: the Rust and Java services reproduce the reference predictions to 2×10⁻¹⁶ and Python's XGBoost path to 2×10⁻⁷. On this synthetic data logistic regression (AUROC 0.987) is as good as XGBoost (0.984). A Burn MLP trained and run in Rust reaches the same quality (0.984). | Single synthetic dataset; no claim about real equipment. |
+| RQ3 Forecasting | Quality is a property of the model, not of the serving language: the Rust and Java services reproduce the reference predictions to 2×10⁻¹⁶ and Python's XGBoost path to 2×10⁻⁷. On this synthetic data logistic regression (AUROC 0.987) is as good as XGBoost (0.984). A Burn MLP trained and run in Rust reaches the same quality (0.984). On real C-MAPSS FD001 the three tree and linear models reach AUROC 0.998 and XGBoost predicts remaining life with a last-window RMSE of 13.65 cycles (§10). | Synthetic fleet plus one real benchmark (C-MAPSS FD001, with FD003 as a shifted set, §10); no claim about other equipment. |
 | RQ4 Deployment | After a SIGKILL the Rust service was answering again within about 10 ms (longest interval without a successful response 0.01 s), Java after 0.60 s and Python after 0.93 s. Rust exposes Prometheus metrics at about 10 MB of memory. Maintainability was not measured. | Restart time is dominated by process start-up. State is lost in all three services. |
 
 Outcome of the decision tree on slide 20: the result **depends on the workload**. Against Python, Rust is better on every measured axis. Against Java, Rust is better on capacity
@@ -128,3 +128,31 @@ Figure: `results/figures/queue_model.png`; table in RESULTS_TABLES.md.
 * A first campaign was aborted because the Rust service closed idle keep-alive connections after Actix's default five seconds, which produced two spurious client errors per run. The server timeout was set to 75 s (aiohttp's default) and the load generator now retries once on a stale pooled connection; no retries occurred in the final capacity, steady and burst runs. The aborted campaign is kept in `results/archive/`.
 * The laptop suspended for nine hours during the fault stage of the final campaign. The one run it overlapped (Python, replicate 0) was discarded (`results/archive/suspend_affected/`) and repeated with suspension blocked. Replicates 3 and 4 of the capacity and fault stages were added after the original three-replicate design to reach five runs per group; the offered loads of the open-loop stages were derived from the first three capacity replicates and left unchanged (`results/raw/plan.initial.json`).
 * The statistical analysis was corrected before any result was written up: Holm's adjustment is applied within the two baseline comparisons of each metric, because adjusting across all comparisons of the campaign made every result non-significant at five runs per group.
+
+## 10. Real data: NASA C-MAPSS FD001
+
+Source: the NASA turbofan degradation data (`CMAPSSData.zip`, SHA-256 `74bef434…5a34f`, files unmodified). FD001 has one operating condition and one fault mode (high-pressure compressor degradation); FD003 has one operating condition and two fault modes
+(compressor and fan), according to the readme in the download. The 100 official training engines were split 80/20 by engine into training and validation; the 100 official test engines (histories that end before failure, with the published final remaining life) are the test set;
+the 100 FD003 test engines are the shifted set. Same 14 sensors, 30-cycle window and 87 features as before; failure means remaining life of 30 cycles or less. All training choices were made on the 20 validation engines. Full tables: [RESULTS_TABLES.md](RESULTS_TABLES.md).
+
+| Model | AUROC FD001 test [95 % CI] | AUPRC | F1 | AUROC on FD003 | AUPRC on FD003 |
+|---|---|---|---|---|---|
+| Logistic regression | 0.998 [0.996, 0.999] | 0.937 | 0.851 | 0.428 | 0.061 |
+| Random forest | 0.998 [0.996, 0.999] | 0.937 | 0.828 | 0.983 | 0.729 |
+| XGBoost (served in the C-MAPSS demo) | 0.998 [0.996, 0.999] | 0.939 | 0.840 | 0.995 | 0.818 |
+| SVM (RBF) | 0.996 [0.993, 0.998] | 0.930 | 0.823 | 0.914 | 0.261 |
+
+| Remaining useful life (standard protocol: one prediction per test engine at its last cycle) | RMSE | MAE | NASA score | RMSE on FD003 |
+|---|---|---|---|---|
+| Ridge | 16.52 | 13.45 | 425 | 49.99 |
+| Random forest | 14.21 | 10.25 | 293 | 22.22 |
+| XGBoost | 13.65 | 10.20 | 271 | 22.76 |
+
+* **In distribution the models cannot be ranked.** AUROC is 0.996–0.998 for all four with overlapping intervals; the tree models and the linear model are equivalent for classification on FD001.
+* **They separate under shift.** On the FD003 engines, whose second fault mode the models never saw, XGBoost keeps AUROC 0.995 and AUPRC 0.818, the random forest 0.983 and 0.729 and the SVM 0.914 and 0.261, while logistic regression falls to 0.428, below chance. The cause was not investigated; a linear model fitted to the sensor patterns of one fault mode is one possible explanation that has not been tested. The same shift raises the ridge RUL error from 16.5 to 50.0 cycles, against 22–23 for the tree models.
+* **RUL.** XGBoost has the lowest error (13.65 cycles, NASA score 271 over 100 engines). Eleven of the 100 test engines have a true remaining life above 125 cycles at their last observed cycle, the cap used for training, so a model trained on capped targets cannot reach them and the error includes that structural part. No comparison with published C-MAPSS results was made; the published numbers have not been verified against their sources for this write-up.
+* **Dropout.** Forward-filled sensor dropout up to 40 % leaves AUROC at 0.996 and lowers AUPRC from 0.939 to 0.901.
+* **Serving.** The Rust, Python and Java services load the C-MAPSS model without changes (177 + 199 trees, 4 259 + 6 097 nodes; `runs/cmapss_fd001/models/`). The systems benchmark of §§2–6 was run with the model trained on the synthetic fleet and was not repeated with this one; the message schema is identical.
+* **Real-time replay.** `bash scripts/demo_cmapss.sh` replays the engines through MQTT at one cycle per second per engine (a C-MAPSS cycle is one flight, so the pacing is a choice of the demonstration) and the console ranks them live. In a test run on the 20 validation engines one engine was flagged critical with a predicted remaining life of 2 cycles.
+
+Limits: one dataset, one operating condition for the in-distribution test, and FD002 and FD004 (six operating conditions) were not run.

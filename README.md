@@ -14,8 +14,8 @@ The repository turns the proposal into something that runs and can be measured:
 
 **Live console (static, recorded replay and results):** https://bharaths3098.github.io/rac-predictive-failure-forecasting/
 
-> **Data status.** Every forecasting and benchmark number in this repository comes from a *synthetic* run-to-failure fleet.
-> The adapters for NASA C-MAPSS are in place; no real dataset has been run yet. See [docs/DATASETS.md](docs/DATASETS.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+> **Data status.** The systems benchmark and the main model comparison use a *synthetic* run-to-failure fleet. The forecasting models were also trained and evaluated on the real NASA C-MAPSS FD001 data
+> (FD003 as a shifted set), and the console can replay those engines in real time. See [docs/RESULTS.md](docs/RESULTS.md) §10, [docs/DATASETS.md](docs/DATASETS.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Contents
 
@@ -44,6 +44,8 @@ make train                 # synthetic fleet, four baselines, model export, gold
 make build java dashboard  # Rust workspace, Java service, Svelte build
 make test conformance      # unit tests; Rust, Python and Java must compute the same function
 make demo                  # broker + service + simulator + dashboard on http://127.0.0.1:8080
+make cmapss SRC=~/Downloads/CMAPSSData.zip   # train on real NASA C-MAPSS (after downloading it)
+make demo-cmapss           # replay the real engines in real time
 ```
 
 Reproduce the evidence (about one hour of benchmarking; keep the machine otherwise idle):
@@ -70,7 +72,8 @@ Medians of five independent runs on the synthetic fleet, one laptop CPU (details
 * Rust beats Python on every measured axis. Against Java it wins on capacity (1.19×), memory and restart time and ties on latency at the loads tested: the outcome on slide 20 is "depends on the workload".
 * All three services compute the same function (498 reference predictions, difference ≤ 2×10⁻⁷), so the comparison is about the stacks, not the models.
 * On the synthetic data logistic regression, random forest and XGBoost cannot be ranked (AUROC 0.981–0.987); a Burn MLP written in Rust reaches 0.984.
-* What the experiment does not show: real-data accuracy, Rust vs Java under overload, Cassandra or MQTT cost, cloud numbers. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+* On real NASA C-MAPSS FD001 the models reach AUROC 0.996–0.998 and XGBoost predicts remaining life with a last-window RMSE of 13.65 cycles; on the FD003 engines (a second fault mode) XGBoost keeps AUROC 0.995 while logistic regression falls to 0.428.
+* What the experiment does not show: systems results with the real-data model, Rust vs Java under overload, Cassandra or MQTT cost, cloud numbers. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Publishing the console (GitHub Pages)
 

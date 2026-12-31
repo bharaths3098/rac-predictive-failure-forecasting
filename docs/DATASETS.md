@@ -6,7 +6,7 @@ benchmarks for method comparison. This file records what the repository does wit
 | Dataset | Role in the study | Status in this repository |
 |---|---|---|
 | Synthetic fleet (`ml/synth.py`) | Drives every systems experiment and the end-to-end demonstration | **Used for all reported results.** Deterministic (seed 2026), 240 engines in four asset-disjoint splits. |
-| NASA C-MAPSS | RUL benchmark for model comparison | Adapter written and unit-tested on the file layout (`ml/real_data.py cmapss`); the data files are not in the repository and no C-MAPSS result is reported. |
+| NASA C-MAPSS | RUL benchmark for model comparison | **Used for FD001 (train, validation, test) with FD003 as the shifted set**; results in RESULTS.md §10. The data files are not redistributed in this repository (download them from NASA; `make cmapss`). FD002 and FD004 not run. |
 | XJTU-SY bearings | Cross-condition RUL and robustness | Not integrated. Raw vibration needs a feature-extraction stage (spectral and time-domain statistics per snapshot) before it fits the window schema. |
 | Cement kiln head temperature (public DOI, CC BY 4.0) | Primary domain data | Not integrated. The task there is soft-sensor regression rather than failure forecasting, so it needs its own target definition. |
 | Cement calcination time series | Secondary domain data | Not integrated. Publication pending according to the slide; access and governance have to be settled first. |
@@ -64,10 +64,10 @@ and the console ranks the fleet. A C-MAPSS cycle is a flight, not a time interva
 
 To stream from a physical sensor instead, publish the same JSON message to `rac/<asset>/telemetry` on the broker (see `docs/ARCHITECTURE.md` §2). The model must be trained on the sensors you actually have: replace the converter step by a loader for your data in the same CSV schema.
 
-Reference for the benchmark: A. Saxena, K. Goebel, D. Simon and N. Eklund, "Damage propagation modeling for aircraft engine run-to-failure simulation",
-International Conference on Prognostics and Health Management, 2008. (Verify the details against the original before citing.)
+Reference for the benchmark (as given in the readme of the NASA download): A. Saxena, K. Goebel, D. Simon and N. Eklund, "Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation",
+Proceedings of the 1st International Conference on Prognostics and Health Management (PHM08), Denver CO, October 2008.
 
 ## Ethics and governance
 
-Only synthetic and public data are used. Industrial partner data must not be added before access, ethics and governance requirements
+Only synthetic and public data are used (NASA C-MAPSS is a public NASA dataset; check its current terms before redistributing it). Industrial partner data must not be added before access, ethics and governance requirements
 are satisfied (as stated in the speaker notes of slide 16).

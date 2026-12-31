@@ -166,16 +166,16 @@ Failure within 30 cycles; 87 window features. Cluster-bootstrap 95 % intervals o
 
 | Model | AUROC [CI] | AUPRC [CI] | F1 | Brier | ECE | AUROC shifted | fit (s) |
 |---|---|---|---|---|---|---|---|
-| logreg | 0.987 [0.983, 0.991] | 0.930 [0.909, 0.951] | 0.851 | 0.031 | 0.009 | 0.961 | 0.7 |
-| random_forest | 0.981 [0.970, 0.989] | 0.923 [0.889, 0.951] | 0.847 | 0.035 | 0.030 | 0.950 | 8.0 |
-| xgboost | 0.984 [0.976, 0.990] | 0.916 [0.880, 0.949] | 0.832 | 0.034 | 0.011 | 0.945 | 2.1 |
-| svm_rbf | 0.973 [0.957, 0.986] | 0.893 [0.851, 0.931] | 0.814 | 0.040 | 0.026 | 0.903 | 3.0 |
+| logreg | 0.987 [0.983, 0.991] | 0.930 [0.909, 0.951] | 0.851 | 0.031 | 0.009 | 0.961 | 1.7 |
+| random_forest | 0.981 [0.970, 0.989] | 0.923 [0.889, 0.951] | 0.847 | 0.035 | 0.030 | 0.950 | 13.0 |
+| xgboost | 0.984 [0.976, 0.990] | 0.916 [0.880, 0.949] | 0.832 | 0.034 | 0.011 | 0.945 | 2.3 |
+| svm_rbf | 0.973 [0.957, 0.986] | 0.893 [0.851, 0.931] | 0.814 | 0.040 | 0.026 | 0.903 | 3.4 |
 
-| RUL model | RMSE | MAE | RMSE shifted | NASA score / window |
-|---|---|---|---|---|
-| ridge | 18.44 | 14.09 | 28.33 | 7.67 |
-| random_forest | 20.57 | 15.57 | 35.61 | 21.24 |
-| xgboost | 19.25 | 14.71 | 33.76 | 12.06 |
+| RUL model | RMSE, all windows | RMSE, last window | MAE, last window | NASA score, last window | RMSE shifted, last window |
+|---|---|---|---|---|---|
+| ridge | 18.44 | 1.72 | 0.54 | 3 (n=40) | 12.72 |
+| random_forest | 20.57 | 9.02 | 8.03 | 58 (n=40) | 20.78 |
+| xgboost | 19.25 | 8.16 | 7.34 | 49 (n=40) | 14.79 |
 
 | Sensor dropout (forward-filled) | AUROC | AUPRC | F1 |
 |---|---|---|---|
@@ -184,6 +184,31 @@ Failure within 30 cycles; 87 window features. Cluster-bootstrap 95 % intervals o
 | 10% | 0.984 | 0.917 | 0.832 |
 | 20% | 0.984 | 0.918 | 0.843 |
 | 40% | 0.982 | 0.913 | 0.836 |
+
+## Real data: NASA C-MAPSS FD001
+
+NASA C-MAPSS FD001; trained on 80 engines, validated on 20, tested on the official 100 test engines; shifted set = FD003 test engines (second fault mode). Failure within 30 cycles.
+
+| Model | AUROC [CI] | AUPRC [CI] | F1 | Brier | ECE | AUROC FD003 | AUPRC FD003 |
+|---|---|---|---|---|---|---|---|
+| logreg | 0.998 [0.996, 0.999] | 0.937 [0.894, 0.967] | 0.851 | 0.007 | 0.004 | 0.428 | 0.061 |
+| random_forest | 0.998 [0.996, 0.999] | 0.937 [0.894, 0.965] | 0.828 | 0.008 | 0.007 | 0.983 | 0.729 |
+| xgboost | 0.998 [0.996, 0.999] | 0.939 [0.903, 0.964] | 0.840 | 0.007 | 0.002 | 0.995 | 0.818 |
+| svm_rbf | 0.996 [0.993, 0.998] | 0.930 [0.886, 0.958] | 0.823 | 0.008 | 0.005 | 0.914 | 0.261 |
+
+| RUL model | RMSE, all windows | RMSE, last window | MAE, last window | NASA score, last window | RMSE FD003, last window | NASA score FD003 |
+|---|---|---|---|---|---|---|
+| ridge | 16.52 | 16.52 | 13.45 | 425 | 49.99 | 1017524 |
+| random_forest | 14.79 | 14.21 | 10.25 | 293 | 22.22 | 3832 |
+| xgboost | 13.73 | 13.65 | 10.20 | 271 | 22.76 | 1843 |
+
+| Sensor dropout (forward-filled) | AUROC | AUPRC |
+|---|---|---|
+| 0% | 0.998 | 0.939 |
+| 5% | 0.997 | 0.929 |
+| 10% | 0.997 | 0.923 |
+| 20% | 0.997 | 0.926 |
+| 40% | 0.996 | 0.901 |
 
 ## Burn MLP versus XGBoost trees (Rust)
 

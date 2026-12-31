@@ -82,6 +82,17 @@ python bench/check_reproduction.py --candidate /tmp/repro/summary/comparisons.cs
 
 No qualitative conclusion changed: the ordering of the services was the same on every metric. The candidate campaign used two runs per group, so it is a weaker sample than the stored five; with five or more runs the tolerance check is the appropriate test.
 
-## 4. Real datasets
+## 4. Real data (NASA C-MAPSS)
+
+The NASA files are not redistributed here. To reproduce the C-MAPSS results, download the zip from NASA and check it against the checksum recorded in `docs/RESULTS.md` §10 (`sha256sum CMAPSSData.zip`), then:
+
+```bash
+make cmapss SRC=~/Downloads/CMAPSSData.zip
+python scripts/make_manifest.py --check     # runs/cmapss_fd001/models and results/ml_metrics.json must match
+```
+
+The split of the training engines into training and validation uses a fixed seed (`ml/real_data.py`), so the converted data and the trained models are deterministic given the same package versions.
+
+## 5. Other real datasets
 
 Results on the real benchmarks must be added as new, separately labelled result sets (`runs/<dataset>/`), never over the synthetic ones. `docs/DATASETS.md` lists the adapter commands.

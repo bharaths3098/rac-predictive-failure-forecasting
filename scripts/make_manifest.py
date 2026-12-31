@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PATTERNS = [
     "data/synthetic/*.csv", "data/synthetic/meta.json", "data/golden/*", "models/*.json",
-    "results/ml_metrics.json", "results/burn_metrics.json", "results/test_predictions.csv",
+    "results/ml_metrics.json", "results/burn_metrics.json", "runs/cmapss_fd001/models/*.json", "runs/cmapss_fd001/results/ml_metrics.json", "results/test_predictions.csv",
     "results/raw/plan.json", "results/raw/plan.initial.json", "results/raw/env.json",
     "results/raw/*/*[0-9].json", "results/summary/*.csv", "results/summary/queue_model.json",
 ]

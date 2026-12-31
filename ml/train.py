@@ -274,8 +274,14 @@ def main():
             f = feats[split]
             pr = np.clip(m.predict(f["X"]), 0, RUL_CAP)
             err = pr - f["y_rul"]
+            # standard C-MAPSS protocol: one prediction per test engine, at its last observed cycle,
+            # against the true (uncapped) remaining life
+            ends = np.array([np.where(f["engine"] == g)[0][np.argmax(f["cycle"][f["engine"] == g])] for g in np.unique(f["engine"])])
+            err_last = pr[ends] - f["rul_raw"][ends]
             e[split] = {"rmse": float(np.sqrt(np.mean(err**2))), "mae": float(np.mean(np.abs(err))),
-                        "nasa_score_mean": nasa_score(err) / len(err)}
+                        "nasa_score_mean": nasa_score(err) / len(err),
+                        "last_window": {"n_engines": int(len(ends)), "rmse": float(np.sqrt(np.mean(err_last**2))),
+                                        "mae": float(np.mean(np.abs(err_last))), "nasa_score": nasa_score(err_last)}}
             probs[("rul_" + name, split)] = pr
         results["regression"][name] = e
         print(f"RUL {name:14s} test RMSE {e['test']['rmse']:.2f} MAE {e['test']['mae']:.2f}")

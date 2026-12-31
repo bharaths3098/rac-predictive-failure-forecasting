@@ -58,14 +58,14 @@
       <section class="panel scroll-x">
         <h3>Remaining useful life</h3>
         <table>
-          <thead><tr><th>Model</th><th>RMSE</th><th>MAE</th><th>RMSE shifted</th><th>NASA score / window</th></tr></thead>
+          <thead><tr><th>Model</th><th>RMSE, all windows</th><th>RMSE, last window</th><th>NASA score, last window</th><th>RMSE shifted (last)</th></tr></thead>
           <tbody>
             {#each Object.entries(ml.regression) as [k, m]}
-              <tr><td>{NAMES[k] ?? k}</td><td class="mono">{m.test.rmse.toFixed(2)}</td><td class="mono">{m.test.mae.toFixed(2)}</td><td class="mono">{m.test_shift.rmse.toFixed(2)}</td><td class="mono">{m.test.nasa_score_mean.toFixed(2)}</td></tr>
+              <tr><td>{NAMES[k] ?? k}</td><td class="mono">{m.test.rmse.toFixed(2)}</td><td class="mono">{m.test.last_window?.rmse.toFixed(2) ?? '–'}</td><td class="mono">{m.test.last_window ? fmt.n(m.test.last_window.nasa_score) : '–'}</td><td class="mono">{m.test_shift.last_window?.rmse.toFixed(2) ?? '–'}</td></tr>
             {/each}
           </tbody>
         </table>
-        <p class="muted" style="margin-top:8px">Cycles; targets capped at {125}. RMSE over every full window of every test engine.</p>
+        <p class="muted" style="margin-top:8px">Cycles; targets capped at 125. "All windows" averages over every full window of every test engine; "last window" is the standard C-MAPSS protocol (one prediction per engine at its last cycle, against the true remaining life; NASA score lower is better).</p>
       </section>
       <section class="panel">
         <h3>Robustness to sensor dropout</h3>

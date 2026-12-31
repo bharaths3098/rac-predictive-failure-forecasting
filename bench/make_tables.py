@@ -112,13 +112,32 @@ def main():
         t, c = m["test"], m["test"]["ci95"]
         L.append(f"| {k} | {t['auroc']:.3f} [{c['auroc'][0]:.3f}, {c['auroc'][1]:.3f}] | {t['auprc']:.3f} [{c['auprc'][0]:.3f}, {c['auprc'][1]:.3f}] | "
                  f"{t['f1']:.3f} | {t['brier']:.3f} | {t['ece']:.3f} | {m['test_shift']['auroc']:.3f} | {m['fit_seconds']:.1f} |")
-    L += ["", "| RUL model | RMSE | MAE | RMSE shifted | NASA score / window |", "|---|---|---|---|---|"]
+    L += ["", "| RUL model | RMSE, all windows | RMSE, last window | MAE, last window | NASA score, last window | RMSE shifted, last window |", "|---|---|---|---|---|---|"]
     for k, m in ml["regression"].items():
-        L.append(f"| {k} | {m['test']['rmse']:.2f} | {m['test']['mae']:.2f} | {m['test_shift']['rmse']:.2f} | {m['test']['nasa_score_mean']:.2f} |")
+        lw, ls = m["test"].get("last_window"), m["test_shift"].get("last_window")
+        L.append(f"| {k} | {m['test']['rmse']:.2f} | {lw['rmse']:.2f} | {lw['mae']:.2f} | {lw['nasa_score']:.0f} (n={lw['n_engines']}) | {ls['rmse']:.2f} |")
     L += ["", "| Sensor dropout (forward-filled) | AUROC | AUPRC | F1 |", "|---|---|---|---|"]
     for k, m in ml["robustness"].items():
         L.append(f"| {float(k.split('_')[1]):.0%} | {m['auroc']:.3f} | {m['auprc']:.3f} | {m['f1']:.3f} |")
     L.append("")
+
+    rp = ROOT / "runs" / "cmapss_fd001" / "results" / "ml_metrics.json"
+    if rp.exists():
+        r = json.loads(rp.read_text())
+        L += ["## Real data: NASA C-MAPSS FD001", "",
+              f"{r.get('dataset')}; trained on 80 engines, validated on 20, tested on the official 100 test engines; shifted set = FD003 test engines (second fault mode). Failure within {r['horizon_cycles']} cycles.", "",
+              "| Model | AUROC [CI] | AUPRC [CI] | F1 | Brier | ECE | AUROC FD003 | AUPRC FD003 |", "|---|---|---|---|---|---|---|---|"]
+        for k, m in r["classification"].items():
+            t, c = m["test"], m["test"]["ci95"]
+            L.append(f"| {k} | {t['auroc']:.3f} [{c['auroc'][0]:.3f}, {c['auroc'][1]:.3f}] | {t['auprc']:.3f} [{c['auprc'][0]:.3f}, {c['auprc'][1]:.3f}] | {t['f1']:.3f} | {t['brier']:.3f} | {t['ece']:.3f} | {m['test_shift']['auroc']:.3f} | {m['test_shift']['auprc']:.3f} |")
+        L += ["", "| RUL model | RMSE, all windows | RMSE, last window | MAE, last window | NASA score, last window | RMSE FD003, last window | NASA score FD003 |", "|---|---|---|---|---|---|---|"]
+        for k, m in r["regression"].items():
+            lw, ls = m["test"]["last_window"], m["test_shift"]["last_window"]
+            L.append(f"| {k} | {m['test']['rmse']:.2f} | {lw['rmse']:.2f} | {lw['mae']:.2f} | {lw['nasa_score']:.0f} | {ls['rmse']:.2f} | {ls['nasa_score']:.0f} |")
+        L += ["", "| Sensor dropout (forward-filled) | AUROC | AUPRC |", "|---|---|---|"]
+        for k, m in r["robustness"].items():
+            L.append(f"| {float(k.split('_')[1]):.0%} | {m['auroc']:.3f} | {m['auprc']:.3f} |")
+        L.append("")
 
     bp = ROOT / "results" / "burn_metrics.json"
     if bp.exists():

@@ -2,15 +2,16 @@
 
 Each entry names the figure or table to show, the points to make and the file that holds the evidence. Numbers are medians of five
 runs on the synthetic fleet; the exact source of every number is in [`docs/RESULTS_TABLES.md`](../docs/RESULTS_TABLES.md).
-Say "synthetic fleet" whenever a result is shown.
+Say which dataset every result comes from (synthetic fleet or NASA C-MAPSS).
 
 | # | Slide | Show | Say | Evidence |
 |---|---|---|---|---|
 | 1 | Where we left off | RAC-1 research questions RQ1–RQ4 | The first RAC asked whether a Rust-native stack can match Python and Java on accuracy and beat them on cost. This talk reports the first complete experiment. | `docs/RAC_MAPPING.md` |
 | 2 | What was built | list: simulator, models, three services, load generator, console | One pipeline, three runtimes, one protocol, one load generator. | `README.md` |
 | 3 | Architecture | `figures/03_architecture.svg` | Edge → MQTT → Rust ingestion → trees → Actix → Svelte. Cassandra is configured, not benchmarked. | `docs/ARCHITECTURE.md` |
-| 4 | Data | text: synthetic generator, four engine-disjoint splits | All results are synthetic; C-MAPSS adapter is ready, not yet run. | `docs/DATASETS.md` |
+| 4 | Data | text: synthetic generator; NASA C-MAPSS FD001 and FD003 | Systems benchmark: synthetic. Forecasting: synthetic and real C-MAPSS. XJTU-SY and cement not yet integrated. | `docs/DATASETS.md` |
 | 5 | Four baselines | `figures/04_models_roc_pr_calibration.png`, `tables/models.md` | Logistic regression, random forest and XGBoost cannot be ranked (intervals overlap); SVM is lower. | `results/ml_metrics.json` |
+| 5b | Real data: NASA C-MAPSS | `tables/models_cmapss.md` | FD001 AUROC 0.996–0.998 for all four models; under the FD003 shift XGBoost keeps 0.995 while logistic regression falls to 0.428. RUL last-window RMSE 13.65 cycles (XGBoost). Cause of the linear failure not diagnosed. | `docs/RESULTS.md` §10 |
 | 6 | Features and RUL | `figures/05_…`, `figures/06_…` | 87 window features; RUL RMSE about 19 cycles; robust to 40 % sensor dropout (`figures/07_…`). | `docs/RESULTS.md` §7 |
 | 7 | Burn | table in `docs/RESULTS_TABLES.md` ("Burn MLP versus XGBoost") | A Rust-trained MLP reaches the same AUROC (0.984). Single row: 10.8 µs Burn, 4.4 µs trees. Burn is not in the serving path. | `results/burn_metrics.json` |
 | 8 | Same function | `make conformance` output | All three services reproduce the reference to 2×10⁻¹⁶ (Rust, Java) and 2×10⁻⁷ (Python) on 498 predictions. The comparison is valid because they compute the same thing. | `bench/conformance.py` |
@@ -22,7 +23,7 @@ Say "synthetic fleet" whenever a result is shown.
 | 14 | Recovery | `figures/11_fault_restart_timeline.png` | After SIGKILL: Rust interruption about 10 ms, Java 0.6 s, Python 0.9 s. All reject malformed input and survive reset connections. | `docs/RESULTS.md` §5 |
 | 15 | Queueing model | `figures/12_queueing_model.png` | A queue with measured service times explains steady latency and the Python burst qualitatively; it overestimates Python's burst by about 3× and underestimates the tails of Rust and Java. | `docs/RESULTS.md` §8 |
 | 16 | Verdict | table: RQ → finding | Slide-20 outcome: it depends on the workload. Rust beats Python everywhere measured; against Java it wins on capacity (1.2×), memory and restart, and ties on latency. | `docs/RESULTS.md` §1 |
-| 17 | Live demo | the console (`make demo`, or the GitHub Pages site) | Live fleet over MQTT, alert transitions, benchmark and model tabs with d3 charts. | `docs/DEMO_SCRIPT.md` |
+| 17 | Live demo | the console (`make demo-cmapss`, or the GitHub Pages site) | Real C-MAPSS engines replayed in real time over MQTT, ranked by risk; alert transitions; benchmark and model tabs with d3 charts. | `docs/DEMO_SCRIPT.md` |
 | 18 | Limits and next steps | bullets from `docs/LIMITATIONS.md` | Real datasets; ten runs on a cloud instance; a test that discriminates Rust from Java; Cassandra and MQTT under the same protocol; React counterpart for the Svelte claim. Everything reproduces from `docs/REPRODUCIBILITY.md`. | `docs/LIMITATIONS.md` |
 
 ## Timing
@@ -34,4 +35,4 @@ Keep slides 10, 12, 13 and 14 if time is short: they carry the argument.
 
 * "Rust is faster than Java": at these loads latency is equal; the supported claims are capacity (1.2×), memory and restart time.
 * "Python is slow": the Python figure is for an aiohttp, NumPy and XGBoost stack, including two calls into XGBoost per message.
-* Any forecasting figure without "synthetic".
+* Any forecasting figure without its dataset (synthetic fleet or NASA C-MAPSS FD001).
