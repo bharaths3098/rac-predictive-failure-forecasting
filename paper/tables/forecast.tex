@@ -1,0 +1,17 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Model & AUROC [95\% CI] & AUPRC & F1 & AUROC, shifted & AUPRC, shifted \\
+\midrule
+\multicolumn{6}{l}{\emph{Synthetic fleet}} \\
+Logistic regression & 0.987 [0.983, 0.991] & 0.930 & 0.851 & 0.961 & 0.840 \\
+Random forest & 0.981 [0.970, 0.989] & 0.923 & 0.847 & 0.950 & 0.782 \\
+XGBoost & 0.984 [0.976, 0.990] & 0.916 & 0.832 & 0.945 & 0.774 \\
+SVM (RBF) & 0.973 [0.957, 0.986] & 0.893 & 0.814 & 0.903 & 0.622 \\
+\midrule
+\multicolumn{6}{l}{\emph{NASA C-MAPSS FD001 (shift: FD003)}} \\
+Logistic regression & 0.998 [0.996, 0.999] & 0.937 & 0.851 & 0.428 & 0.061 \\
+Random forest & 0.998 [0.996, 0.999] & 0.937 & 0.828 & 0.983 & 0.729 \\
+XGBoost & 0.998 [0.996, 0.999] & 0.939 & 0.840 & 0.995 & 0.818 \\
+SVM (RBF) & 0.996 [0.993, 0.998] & 0.930 & 0.823 & 0.914 & 0.261 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,12 @@
+\begin{tabular}{lrrr}
+\toprule
+Measure (1 vCPU) & Rust & Java & Python \\
+\midrule
+Saturation throughput (requests/s) & 39\,998 [36\,647, 40\,536] & 31\,146 [25\,174, 32\,973] & 2\,704 [2\,323, 2\,833] \\
+Peak resident memory (MB) & 10 [10, 10] & 267 [263, 272] & 185 [185, 185] \\
+Steady load, p50 latency (ms) & 1.19 [1.18, 1.19] & 1.21 [1.19, 1.23] & 1.84 [1.75, 1.89] \\
+Steady load, p99 latency (ms) & 2.16 [2.14, 2.21] & 2.31 [2.29, 2.38] & 4.04 [3.63, 4.25] \\
+Steady load, CPU (cores) & 0.07 [0.07, 0.07] & 0.12 [0.11, 0.12] & 0.56 [0.54, 0.60] \\
+Burst load, p99 latency (ms) & 2.1 [2.1, 2.2] & 3.5 [3.4, 4.3] & 316.4 [304.1, 332.8] \\
+\bottomrule
+\end{tabular}

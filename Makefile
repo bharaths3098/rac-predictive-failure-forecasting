@@ -8,7 +8,7 @@ MVN ?= mvn
 export CARGO_TARGET_DIR
 export RAC_PYTHON := $(PY)
 
-.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo cmapss demo-cmapss arena stacks stacks-bench mlcompare clean
+.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo cmapss demo-cmapss arena stacks stacks-bench mlcompare paper clean
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/' | column -t -s'-' ; true
 
@@ -74,6 +74,10 @@ stacks-bench: ## controlled measurement of the five stacks (about 50 minutes; ne
 
 mlcompare: ## train the same network in Burn, PyTorch, TensorFlow, NumPy and Java (needs the TensorFlow venv, see docs/RESULTS_ML_COMPARE.md)
 	$(PY) ml_compare/run_all.py && $(PY) ml_compare/evaluate.py && $(PY) ml_compare/report.py
+
+paper: ## regenerate the manuscript tables and figures from results/ and compile paper/main.pdf (needs LaTeX)
+	$(PY) stacks/make_figures.py && $(PY) paper/make_paper_assets.py
+	cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && bibtex main >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null
 
 clean:
 	rm -rf results/raw dashboard/dist

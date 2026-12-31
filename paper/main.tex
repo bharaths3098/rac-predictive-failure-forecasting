@@ -1,0 +1,224 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\usepackage{setspace}
+\setstretch{1.08}
+\graphicspath{{figures/}}
+
+\title{Rust-native and conventional stacks for real-time predictive maintenance:\\ a controlled comparison of services, front ends and learning frameworks}
+\author{Bharath S\\ Alliance University, Bengaluru, India}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Predictive maintenance platforms ingest sensor streams at high rates, estimate the failure risk and remaining useful life of each machine, and show the result to operators with little delay.
+Python and Java services with React or Angular dashboards are the usual choice. Rust, with ownership-based memory management, and Svelte, a front-end framework that compiles updates ahead of time, are proposed alternatives whose combined behaviour has not been measured end to end.
+We built one platform in five full-stack variants (Rust with Svelte; Python and Java, each with React and with Angular) and three equivalent prediction services that reproduce a shared reference model to within $2\times10^{-7}$ in predicted probability.
+Under an open-loop protocol with pinned CPUs and five independent runs per condition, the Rust service sustained 68\,137 requests per second on four virtual CPUs, 1.19 times the Java service and 12.4 times the Python service, and used 10~MB of memory against 302 and 794~MB.
+At moderate load, latency was the same for Rust and Java (p99 2.13 and 2.18~ms) and about twice as high for Python. Under bursts the Python service queued (p99 287~ms), whereas Rust and Java did not. After a forced kill, the Rust service answered again within about 10~ms, against 0.60~s for Java and 0.93~s for Python.
+For the operator, the time from telemetry to screen was 49 to 56~ms in all five stacks and was dominated by an update-batching window that they share. The Svelte front end shipped the least JavaScript (32~kB against 56 and 82~kB), but Angular rendered fastest.
+The same neural network trained in Burn, PyTorch, TensorFlow and hand-written NumPy and Java code reached identical accuracy; Burn matched PyTorch in training time at one eighth of its memory.
+Forecasting models were evaluated on a synthetic fleet and on NASA C-MAPSS. The advantages of the Rust stack lie in resource cost and recovery, not in operator-visible latency.
+\end{abstract}
+
+\noindent\textbf{Keywords:} predictive maintenance; remaining useful life; Rust; Svelte; performance evaluation; web frameworks; Burn
+
+\section{Introduction}
+
+Unplanned equipment failure causes downtime, unsafe operation and wasted spare parts, and plant operators therefore want early and reliable warnings from the sensor streams their machines produce. A predictive maintenance service has to ingest these streams, maintain a recent history for every machine, compute features, apply a trained model and present the outcome as a risk level and an estimate of the remaining useful life (RUL).
+Most of the research literature concentrates on the accuracy of the models. The software that must run the models continuously, for many machines and tenants, receives much less attention, although it determines the running cost of the service, how it behaves under bursts of messages and how quickly it recovers from a failure.
+
+Python and the Java virtual machine are the common choices for such services, usually combined with a React or Angular dashboard. Rust offers memory safety without a tracing garbage collector, and its use in infrastructure software is growing; Svelte compiles components into direct document updates instead of interpreting a component tree in the browser. Both have been studied separately (Section~\ref{sec:related}), but we are not aware of a controlled comparison of complete predictive-maintenance stacks that measures the service, the browser dashboard and the learning framework under one protocol.
+
+We ask four questions.
+\textbf{RQ1 (performance):} at equal CPU budget, how do a Rust, a Python and a Java prediction service compare in throughput, latency, CPU and memory?
+\textbf{RQ2 (concurrency and resilience):} how do they behave under bursts of messages and after a hard failure?
+\textbf{RQ3 (forecasting):} does the serving stack change forecast quality, and what do different learning frameworks, Burn among them, cost to train and to serve the same network?
+\textbf{RQ4 (whole stack):} what does the operator see, and what does the front-end framework contribute, when the service and the dashboard are combined?
+
+The contributions are as follows. (i)~A platform with three equivalent services whose agreement with a reference model is verified on a recorded trace. (ii)~An open-loop measurement protocol with pinned CPUs, intended-send-time latency, interleaved runs and non-parametric statistics. (iii)~Measurements of the three services on a synthetic fleet at two CPU budgets under steady, burst and fault workloads. (iv)~A comparison of five complete stacks, one stack at a time, with the front ends written against a single contract and a shared charting and data layer. (v)~A comparison of Burn, PyTorch, TensorFlow and hand-written NumPy and Java implementations of one network, started from identical initial weights and batch order. (vi)~An evaluation of the forecasting models on the NASA C-MAPSS benchmark. All code, results and verification scripts are public (Section~\ref{sec:avail}).
+
+\section{Background and related work}\label{sec:related}
+
+\paragraph{Rust.}
+Rust enforces ownership and borrowing at compile time. Jung et al.~\cite{jung2018rustbelt} gave a machine-checked safety proof for a realistic subset of the language and a method for verifying libraries that use unsafe code. Qin et al.~\cite{qin2020rust} studied how unsafe code is used in real Rust programs and characterised 170 memory and concurrency bugs, showing that the guarantees are strong but not absolute. Balasubramanian et al.~\cite{balasubramanian2017rust} argued that the type system also enables zero-copy fault isolation, information-flow analysis and automatic checkpointing in systems software. Performance is the part that matters most for a streaming service: Zhang et al.~\cite{zhang2022rust} compared equivalent Rust and C microbenchmarks and attributed an average overhead of roughly 1.75 times to run-time checks and language restrictions. None of these studies compares Rust with Python or Java in a complete application.
+
+\paragraph{Web front ends.}
+Ollila et al.~\cite{ollila2022frameworks} compared the rendering strategies of Angular, React, Vue, Svelte and Blazor and benchmarked them. Their work concerns rendering in isolation; we measure the front end as part of a stack that receives live telemetry from a backend.
+
+\paragraph{Prognostics data and models.}
+The NASA C-MAPSS data~\cite{saxena2008damage} are simulated run-to-failure trajectories of turbofan engines and are the standard public benchmark for RUL estimation. Gradient-boosted trees~\cite{chen2016xgboost} are a strong baseline on tabular window features and are the model served in our platform. Neural networks are trained with frameworks such as PyTorch~\cite{paszke2019pytorch} and TensorFlow~\cite{abadi2016tensorflow}; Burn~\cite{burn} is a framework written in Rust. We use the Adam optimiser~\cite{kingma2015adam} throughout.
+
+\section{Platform}\label{sec:platform}
+
+\subsection{Data path and features}
+Equipment sends one JSON message per operating cycle containing an asset identifier, the cycle number, three operating settings and 14 sensor values. Each service keeps the last 30 cycles of every asset in a ring buffer. Once the window is full, it computes for each sensor the last value, the mean, the population standard deviation, the minimum, the maximum and the least-squares slope, and appends the three operating settings. This gives $14\times6+3=87$ features. A gradient-boosted classifier estimates the probability that the remaining life is at most 30 cycles, and a gradient-boosted regressor estimates the remaining life, capped at 125 cycles as is usual for C-MAPSS. A cycle counter that does not advance marks a restart of the asset and clears its window.
+
+\subsection{Three equivalent services}
+The service is implemented three times. The Rust service uses Actix Web 4 on Tokio and evaluates the exported trees itself. The Python service uses aiohttp, NumPy and the XGBoost predictor; the Java service uses Vert.x 4.5 event loops with Jackson on OpenJDK 21 and evaluates the exported trees itself. All three load the same model export, in which every tree is stored as arrays of node indices, split features, thresholds and leaf values, with XGBoost semantics (single-precision inputs, a sample goes left when $x<t$). Python scales across CPUs with one process per virtual CPU, with assets assigned to processes by the client.
+The three services expose the same endpoints. We verify equivalence on a recorded trace of 585 messages (498 predictions). The maximum difference from the reference computation is $2.2\times10^{-16}$ in risk for Rust and Java and $1.8\times10^{-7}$ for Python, and no remaining-life prediction differs by more than $5.5\times10^{-5}$ cycles. The comparison therefore concerns the stacks and not the models.
+
+\subsection{Front ends and the dashboard contract}
+Each backend can also serve a dashboard. A common contract defines the API and the Live view: summary tiles, the fleet ranked by risk (top 60 assets), risk and remaining-life curves for a selected asset, a throughput chart and an alert feed. Backends push batched updates every 100~ms over Server-Sent Events, and every update carries the time at which the sample reached the service. The Live view is implemented in Svelte~5, React~19 and Angular~22 (zoneless, signals, \texttt{OnPush}). The framework-neutral parts, namely the data layer, the chart geometry (d3 scales and line generators) and the metric reporter, are shared, so that the front ends differ in how they apply updates to the page and not in what they compute. The implementations are idiomatic and not tuned; React uses no memoisation.
+
+\subsection{Load generator}
+The load generator is open loop. Each asset follows its own schedule, and latency is measured from the intended send time of each message, so a stalled service cannot hide queueing delay. Each asset has at most one request in flight, which preserves per-asset order. Latency is recorded in HdrHistograms.
+
+\section{Experimental method}\label{sec:method}
+
+\subsection{Data}
+The \emph{synthetic fleet} is generated from a degradation model with a latent health index, operating regimes, unit-to-unit variation and autoregressive noise on 14 sensors (four strongly informative, six moderately, two weakly and two without degradation signal). It has 140 training, 30 validation, 40 test and 30 shifted-test engines, split by engine; the shifted set has 1.5 times the sensor noise and twice the unit-to-unit spread. The synthetic fleet is used for all systems measurements and for the model comparison of Section~\ref{sec:res-forecast}.
+For real data we use \emph{NASA C-MAPSS}~\cite{saxena2008damage}. The 100 training engines of FD001 are split by engine into 80 for training and 20 for validation; the 100 official test engines of FD001 form the test set, with window-level remaining life rebuilt from the published final values; the 100 test engines of FD003, which contain a second fault mode (fan degradation), serve as the shifted set. The same 14 informative sensors, 30-cycle window and 87 features are used.
+
+\subsection{Forecasting models}
+We train logistic regression, a random forest (150 trees, depth 14), XGBoost (depth 4, learning rate 0.05, early stopping on the validation engines) and an RBF support vector machine (9\,000 training windows). Quality is measured by the area under the ROC curve (AUROC), the area under the precision-recall curve (AUPRC), F1 at the threshold that maximises F1 on the validation engines, the Brier score and the expected calibration error. Intervals come from an engine-level cluster bootstrap (500 resamples). For remaining life we report, besides the error over all windows, the standard C-MAPSS protocol: one prediction per test engine at its last cycle, compared with the true remaining life, with the NASA asymmetric score.
+
+\subsection{Service benchmark}
+The three services run on one laptop (Intel Core i7-1165G7, four cores with simultaneous multithreading, Linux~7.0, power-saving governor, Rust~1.96, OpenJDK~21 with G1 and a 256~MB initial and 1~GB maximum heap, Python~3.12 with XGBoost~3.5). The service is pinned with \texttt{taskset} to one logical CPU (1~vCPU) or to two physical cores with their sibling threads (4~vCPU), and the load generator runs on disjoint CPUs. Every run starts a fresh service process; the first 6~s are discarded. The message trace replays the 40 test engines over 400 assets. Four workloads are used:
+\emph{capacity} (closed loop, 64 connections per target, 15~s);
+\emph{steady} load at 60\% of the median capacity of the slowest service at that CPU budget (1\,680 and 3\,360 messages per second);
+\emph{burst} load with a base rate of 25\% of that capacity multiplied by six for 2~s every 8~s;
+and \emph{fault} load at 40\% of that capacity with 5\% truncated payloads, 0.5\% abandoned connections and a SIGKILL of the service one third into the window followed by an immediate restart.
+The offered loads are derived from the first three capacity runs and were kept when two further capacity runs were added. Each cell has five independent runs, in an order shuffled within each replicate. Resource use is sampled from \texttt{/proc} at 4~Hz for the whole process group.
+
+\subsection{Stack measurements}
+Each of the five stacks is measured alone. A fresh backend, pinned to two logical CPUs and serving its own front end, is fed by the load generator with the same trace and seed for every stack at 100 messages per second (light) or 2\,000 messages per second (heavy). One headless Firefox session (version 161), pinned to four other CPUs, opens the dashboard; after a 10~s warm-up we observe 40~s, five times per cell. The page reports once per second the median time from the arrival of a sample at the service to the completion of the framework's DOM update (``telemetry to screen''), the scripting time of the framework's synchronous update of one batch (``render''), and the frame rate. We also record the browser's CPU time, the first paint, and the backend's own per-second handler quantiles, CPU time and memory. Build-time measures (gzip size of the JavaScript, production build time, installed dependencies, source lines) are taken separately.
+
+\subsection{Learning-framework comparison}
+One network (87--128--64--1, ReLU, sigmoid output, 19\,585 parameters) is implemented in Burn 0.22.1 (ndarray backend), PyTorch 2.16, TensorFlow 2.22 and by hand in NumPy 2.6 and in plain Java 21. All use the same standardised data, binary cross-entropy on logits, Adam with learning rate $3\times10^{-4}$ and $\epsilon=10^{-8}$, batches of 256 and 20 epochs. The initial weights are drawn once per seed from $U(-1/\sqrt{n_{in}},1/\sqrt{n_{in}})$ and loaded by every implementation, and the batch order of every epoch is also fixed per seed; the implementations therefore perform the same computation and can be compared number by number. Five seeds (which change both weights and order) are run on each dataset, each as a fresh process on one logical CPU with one thread per framework, in shuffled order. Each implementation writes only the predicted probabilities of the validation, test and shifted sets after every epoch. One evaluator, independent of all frameworks, chooses the epoch with the best validation AUROC and computes all quality measures. Training time covers batch construction, forward and backward passes and the optimiser step, including first-call overheads such as graph tracing and JIT compilation. Serving cost is the single-row latency over 3\,000 calls and the throughput on a batch of 4\,096 rows.
+
+\subsection{Statistics and reproducibility}
+Cells are summarised by the median and a 95\% percentile bootstrap interval (4\,000 resamples). Rust is compared with each baseline by a two-sided Mann--Whitney test~\cite{mann1947test} and Cliff's $\delta$~\cite{cliff1993dominance}, with Holm's correction~\cite{holm1979simple} within the two baseline comparisons of each metric; with five runs per group the smallest attainable adjusted $p$ is 0.016. Ratios of medians carry bootstrap intervals from independent resampling of both groups. The synthetic data, the trained models, the golden trace and the analysis reproduce byte for byte from fixed seeds. A shorter repeat of the service campaign in a separate directory (two runs per group) reproduced 27 of 30 key between-service ratios (same direction and within a factor of 1.5, or inside the stored interval); the three that did not differed in magnitude and not in direction.
+
+\section{Results}\label{sec:results}
+
+\subsection{Forecasting quality}\label{sec:res-forecast}
+Table~\ref{tab:forecast} gives the classification results. On the synthetic fleet, logistic regression, the random forest and XGBoost cannot be separated (AUROC 0.981 to 0.987 with overlapping intervals) and the SVM is lower (0.973). On FD001 the four models reach AUROC 0.996 to 0.998. The shifted set separates them: on the FD003 engines, whose second fault mode they have not seen, XGBoost keeps an AUROC of 0.995 (AUPRC 0.818) and the random forest 0.983, but the SVM drops to 0.914 and logistic regression to 0.428, below chance. We did not diagnose the cause. For remaining life (Table~\ref{tab:rul}) XGBoost gives the lowest error under the standard protocol (RMSE 13.65 cycles, NASA score 271 over 100 engines). Eleven of the 100 test engines have a true remaining life above the training cap of 125 cycles at their last observed cycle, which no model trained on capped targets can reach.
+Forward-filled sensor dropout of up to 40\% left the synthetic AUROC at 0.982 or higher and reduced the C-MAPSS AUPRC from 0.939 to 0.901.
+
+\begin{table}[t]
+\centering\small
+\resizebox{\textwidth}{!}{\input{tables/forecast}}
+\caption{Failure within 30 cycles: classification quality on the held-out test engines and on the shifted engines. Source: \texttt{results/ml\_metrics.json} and \texttt{runs/cmapss\_fd001/results/ml\_metrics.json}.}\label{tab:forecast}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\input{tables/rul}
+\caption{Remaining useful life on NASA C-MAPSS under the standard protocol (one prediction per test engine at its last cycle; 100 FD001 engines, 100 FD003 engines for the last column).}\label{tab:rul}
+\end{table}
+
+\subsection{Service performance, concurrency and recovery}
+Table~\ref{tab:services} summarises the four-CPU results and Figure~\ref{fig:cap} the capacity test.
+\paragraph{Capacity.} All three services saturated their CPU budget (3.96 to 4.00 cores at four vCPU), so the comparison is one of CPU cost per request. Rust sustained 68\,137 requests per second, 1.19 times Java (ratio 0.84, 95\% interval 0.70 to 0.91) and 12.4 times Python (ratio 0.08, 0.07 to 0.09); at one vCPU the figures are 39\,998, 31\,146 and 2\,704. The CPU cost per request was 57, 69 and 729~\textmu s at four vCPU (25, 32 and 369~\textmu s at one vCPU). Peak memory was 10, 302 and 794~MB (four Python worker processes of about 200~MB each). All capacity and memory differences are significant after correction ($p=0.016$).
+\paragraph{Steady load.} At 60\% of the slowest service's capacity all services answered every request. Rust and Java had the same latency to within 4\% (p99 2.13 and 2.18~ms; p99.9 2.26 and 2.35~ms), while Python was about twice as high (p99 4.13~ms). A floor of about 1.1~ms at the median is set by the measurement chain and not by the 25 to 70~\textmu s the services spend on a request, so latency cannot separate Rust from Java at this load. CPU use does: Python used 10.3 times the CPU of Rust (1.98 against 0.19 cores), and Java used 1.17 times (0.23 cores; not significant, $p=0.69$).
+\paragraph{Bursts.} The burst peak (six times the base rate, 8\,400 messages per second at four vCPU) is 150\% of the Python capacity and 10 to 14\% of the CPU budget of Rust and Java. The Python service queued: its p99 latency was 287~ms (interval 271 to 1\,124~ms, one run queued much longer) and returned to normal about one second after each burst. Rust (2.1~ms) and Java (2.3~ms) showed no queue growth and no timeouts in any run; Java's p99.9 was 1.9 times that of Rust at four vCPU (4.4 against 2.3~ms) and 3.6 times at one vCPU. Figure~\ref{fig:burst} shows the per-second p99.
+\paragraph{Faults and restart.} All services answered malformed payloads with an HTTP 400 and survived abandoned connections, and none returned an unexpected status code. After a SIGKILL and an immediate restart, the longest interval without a successful response was 0.01~s for Rust, 0.60~s for Java and 0.93~s for Python (Figure~\ref{fig:fault}); the median number of failed requests per run was 12, 1\,169 and 2\,093. Per-asset windows are lost in all three, so an asset needs 30 new samples before it is predicted again.
+
+\begin{table}[t]
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/services}}
+\caption{Service benchmark at four vCPU, synthetic fleet: median [95\% bootstrap interval] over five independent runs.}\label{tab:services}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{capacity.png}
+\caption{Capacity test at four vCPU: throughput, CPU efficiency, peak memory and memory efficiency (medians, intervals, individual runs).}\label{fig:cap}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{burst.png}
+\caption{Burst workload at four vCPU: per-second p99 latency, median over five runs (log scale). Bursts occur at 0 to 2, 8 to 10, 16 to 18 and 24 to 26~s.}\label{fig:burst}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fault.png}
+\caption{Fault workload at four vCPU: successful responses per second through a hard kill and restart at about 12~s.}\label{fig:fault}
+\end{figure}
+
+\subsection{Complete stacks}
+Table~\ref{tab:stacks} and Figure~\ref{fig:stacks} give the stack comparison at the heavy load; Table~\ref{tab:frontends} gives the build measures.
+\paragraph{The operator sees the same screen.} The median time from the arrival of a sample at the service to the updated screen was 49 to 56~ms at both loads, and no pairwise difference with Rust and Svelte is significant (adjusted $p\ge0.38$). About 50~ms of every value is the mean wait for the next 100~ms batch of the push stream, which all stacks share. All five stacks held 60 frames per second, and the browser used the same CPU in all (about 0.11 cores at 100 messages per second, 0.32 to 0.45 cores at 2\,000; no significant differences).
+\paragraph{The front-end frameworks.} Svelte shipped the least JavaScript (32.4~kB gzipped, against 56.5 for Angular and 82.5 for React) and the least application code, but it did not render fastest. Applying one batch took 0.42 to 0.44~ms in Angular, 0.88~ms in Svelte and 0.98 to 1.00~ms in React at light load, and 0.88 to 1.08, 1.88 and 1.62 to 1.94~ms at heavy load. The difference between Svelte and Angular is significant (adjusted $p=0.032$ to $0.048$); that between Svelte and React is not at light load ($p=0.11$) and mixed at heavy load (Python backend $p=0.22$; Java backend $p=0.048$, with React faster). The same React application rendered faster on the Java than on the Python backend (1.62 against 1.94~ms), which suggests that batch size and timing, and not only the framework, enter the render time. The differences are about one millisecond of a 100~ms update interval.
+\paragraph{The backends.} The Rust handler had a p99 of 0.06~ms in both loads; Python's was 0.5 to 0.7~ms (9 to 11 times higher, $p=0.044$), and Java's was 0.32~ms at light load (5 times, $p=0.044$) but 0.07 to 0.08~ms at heavy load, where the difference from Rust (1.3 to 1.5 times) is not significant ($p=0.18$); the lower Java tail at heavy load is consistent with JIT warm-up in the 50~s runs, which we did not test. At 2\,000 messages per second Python used 0.83 to 0.85 CPU cores against 0.11 for Rust and 0.14 for Java, and the backends held 13 (Rust), 197 (Python) and 271~MB (Java).
+
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/stacks_high}}
+\caption{Five stacks at 2\,000 messages per second (heavy load): medians of five independent runs. Light-load results and intervals are in the supplementary tables.}\label{tab:stacks}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\input{tables/frontends}
+\caption{Build-time measures of the three front ends (application source excludes the shared data layer, chart geometry and metric reporter).}\label{tab:frontends}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{stacks.png}
+\caption{Stack comparison at heavy load: medians (bars) and individual runs (dots). Backend p99 and memory are on logarithmic axes.}\label{fig:stacks}
+\end{figure}
+
+\subsection{Learning frameworks}
+Table~\ref{tab:mlcompare} and Figure~\ref{fig:ml} give the comparison on the synthetic fleet; the C-MAPSS results show the same ordering.
+\paragraph{Quality.} Test AUROC was 0.9859 (standard deviation 0.0012 over seeds) in all five implementations, and 0.9967 (0.0001) on FD001; paired differences between implementations were at most $3\times10^{-5}$. After the first epoch, the predicted probabilities agree with the NumPy reference to at most $2.7\times10^{-4}$ for PyTorch and Java, $5.6\times10^{-4}$ for Burn and $1.4\times10^{-3}$ for TensorFlow. Burn and Keras place Adam's $\epsilon$ slightly differently from the other implementations, and kernels sum in different orders; we did not test which of these causes the residual. All five reach AUROC 0.351 on the FD003 engines, so the failure under shift belongs to the model class and not to a framework.
+\paragraph{Training and serving cost.} On one thread, 20 epochs took 1.7~s with NumPy, 2.5~s with Burn, 2.5~s with PyTorch, 2.9~s with TensorFlow and 17.4~s with the unoptimised Java loops. Burn needed 44~MB at peak against 89 (NumPy), 212 (Java), 367 (PyTorch) and 616~MB (TensorFlow), and a trained Burn program is a single 6~MB binary, whereas the Python frameworks need 0.9 to 1.4~GB of installed packages and the Java program a 195~MB runtime. A single prediction took 12.6~\textmu s in Burn, 29.6~\textmu s in PyTorch and 270~\textmu s in TensorFlow, the latter dominated by the cost of calling a compiled graph from Python. For batches of 4\,096 rows the Python frameworks were faster (1.8 million rows per second against 1.3 million for Burn).
+
+\begin{table}[t]
+\centering\small
+\resizebox{\textwidth}{!}{\input{tables/mlcompare}}
+\caption{One network in five implementations, synthetic fleet, one CPU thread: mean test AUROC and median cost over five seeds.}\label{tab:mlcompare}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{mlcompare.png}
+\caption{Learning-framework comparison on the synthetic fleet (dots: individual seeds).}\label{fig:ml}
+\end{figure}
+
+\section{Discussion}
+
+The measurements support a differentiated answer to the research questions, in which the outcome depends on the workload and on what is being measured.
+For RQ1 and RQ2 the Rust service is cheaper to run than both baselines (about one twentieth to one eightieth of the memory, 1.2 times the throughput of Java and 12 times that of Python on equal CPUs) and recovers from a hard restart in milliseconds, which is a property of its start-up and not of the request path. Against Python the advantage extends to every measured axis. Against Java it does not extend to latency at moderate load, where the two are equal within the measurement floor.
+The Java memory figure includes the 256~MB initial heap that we configured, and the gap would narrow with a smaller one; we did not test the effect on latency.
+The burst experiment shows that a Python service of this design saturates under a load that the other two carry without queueing, but because the offered loads were set relative to the slowest service, it does not locate the limits of Rust and Java. A test between the capacity of Java and that of Rust, with collector logging, would be needed to attribute the small tail differences at one vCPU to garbage collection.
+Part of the Python gap belongs to the stack and not to the language: the service spends 370 to 730~\textmu s of CPU per request, which includes two calls into the XGBoost predictor and NumPy operations on small arrays.
+
+For RQ4, the operator-visible latency is the same in all five stacks because it is dominated by a design decision, the batching window of the push stream, that does not depend on the stack. The choice of language matters for the cost of the backend, and the choice of front-end framework matters for the size of the download and little for the work the browser does at this scale. The result that Angular, with signals and \texttt{OnPush}, renders a batch faster than Svelte~5 contradicts the expectation that compile-time reactivity gives the cheapest updates; the difference is about a millisecond, and we cannot say whether it would persist in a tuned implementation, a larger page or another browser engine.
+
+For RQ3, quality is a property of the model and the data and not of the language or framework: with identical start and data order, five implementations produce the same model. The framework matters for cost. For a small dense network on one CPU thread, Burn trains as fast as PyTorch and TensorFlow, uses the least memory, gives the lowest single-row latency of the three frameworks and produces the smallest deployable artefact, which supports serving a model from inside the Rust service. For large batches, and probably for larger networks and accelerators, which we did not test, the Python frameworks are expected to be ahead. On the real benchmark the tree models transferred to a second fault mode while the linear and neural models did not; this matters for model selection more than the choice of serving stack does, and it shows that the choice between simple models cannot be made on a single in-distribution split.
+
+\section{Limitations}
+
+The systems measurements use a synthetic fleet, which sets the message size and the model size realistically for a 14-sensor schema but says nothing about the physics of real equipment; the real-data results are limited to NASA C-MAPSS FD001 with FD003 as shift, and FD002 and FD004 were not run. The systems benchmark used the model trained on the synthetic fleet and was not repeated with the C-MAPSS model, which has a similar size (177 and 199 trees).
+Everything ran on one laptop CPU under a power-saving governor, with the load generator, the services and the browser sharing the package on separate pinned CPUs; the results are not cloud measurements.
+Each cell has five runs, which limits the smallest attainable $p$-value and leaves some intervals wide.
+The stack comparison used one browser engine (headless Firefox); heap and long-task counters, which exist only in Chromium-based browsers, were collected in an uncontrolled live view and are not reported as results. The front ends are one small view written idiomatically and not tuned, and the first-paint time of the Rust and Svelte stack was not recorded at heavy load.
+The Python baseline uses the library path an engineer would choose, so its result describes a stack. The hand-written Java training code uses plain loops and gives no information about what tuned JVM libraries can do. The learning-framework comparison covers one small network on a CPU; GPUs, other Burn backends, larger and convolutional or recurrent models and multi-threaded training were not tested.
+Persistence to a time-series database, an MQTT transport in the measured path, multi-tenancy and cloud deployment are part of the proposed architecture but are not measured here.
+
+\section{Conclusion}
+
+We compared complete predictive-maintenance stacks with a protocol that holds the model, the data, the CPU budget and the load constant. A Rust service uses a fraction of the CPU and memory of Python and Java services, handles the same load at lower cost and restarts almost instantly, while the operator sees the same dashboard latency in every stack. A Svelte front end is the smallest to download but not the fastest to update. Burn gives the same accuracy as PyTorch and TensorFlow for a small network at a similar training time and a much smaller footprint. These advantages concern running cost and robustness, and the evidence is for a synthetic fleet on one machine with five runs per condition; confirming them on real industrial streams and on cloud instances is the next step.
+
+\section*{Data and code availability}\label{sec:avail}
+All source code, the synthetic fleet generator, trained models, raw benchmark runs, analysis scripts and documentation are available at \url{https://github.com/bharaths3098/rac-predictive-failure-forecasting} under the MIT licence. The NASA C-MAPSS files are not redistributed; the repository contains the converter and the instructions to obtain them. A manifest of SHA-256 digests covers the data, models and results, and \texttt{scripts/verify\_repro.py} checks that data, models and analysis reproduce exactly.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

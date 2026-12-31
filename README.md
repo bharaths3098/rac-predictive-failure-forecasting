@@ -128,6 +128,10 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Protocol and threats to v
 | [docs/RAC_MAPPING.md](docs/RAC_MAPPING.md) | where each slide of the RAC-1 presentation lives in the repository |
 | [docs/LITERATURE_MATRIX.md](docs/LITERATURE_MATRIX.md) | working literature matrix (to be verified against full texts) |
 
+## Paper
+
+A first full draft of the manuscript is in [paper/](paper/): `main.tex` (compiled `main.pdf`, 13 pages), `references.bib` (only verified or standard references) and `author_review.md`, the list of what is verified, what is not and what only the author can decide. Tables and figures are generated from `results/` (`make paper`).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The synthetic data and results are provided for reproduction of the study.

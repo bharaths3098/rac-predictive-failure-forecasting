@@ -26,3 +26,9 @@ stacks/angular/.angular/
 stacks/node_modules/
 results/stacks/raw/*.backend.log
 ml_compare/java_mlp/target/
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.toc

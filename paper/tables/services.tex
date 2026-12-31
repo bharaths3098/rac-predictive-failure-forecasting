@@ -1,0 +1,14 @@
+\begin{tabular}{lrrr}
+\toprule
+Measure & Rust & Java & Python \\
+\midrule
+Saturation throughput (requests/s) & 68\,137 [63\,258, 72\,021] & 57\,399 [50\,097, 58\,983] & 5\,481 [4\,790, 5\,639] \\
+Peak resident memory (MB) & 10 [10, 10] & 302 [292, 307] & 794 [794, 795] \\
+Steady load, p50 latency (ms) & 1.16 [1.15, 1.17] & 1.18 [1.17, 1.19] & 1.82 [1.80, 1.90] \\
+Steady load, p99 latency (ms) & 2.13 [2.10, 2.15] & 2.18 [2.13, 2.25] & 4.13 [3.99, 4.58] \\
+Steady load, CPU (cores) & 0.19 [0.19, 0.20] & 0.23 [0.17, 0.24] & 1.98 [1.93, 2.08] \\
+Burst load, p99 latency (ms) & 2.1 [2.1, 2.2] & 2.3 [2.2, 2.3] & 286.7 [271.1, 1124.4] \\
+Burst load, p99.9 latency (ms) & 2.3 [2.3, 2.3] & 4.4 [2.9, 8.0] & 310.5 [284.7, 1291.3] \\
+Longest interval without a response after SIGKILL (s) & 0.01 [0.01, 0.01] & 0.60 [0.59, 0.73] & 0.93 [0.71, 1.21] \\
+\bottomrule
+\end{tabular}
