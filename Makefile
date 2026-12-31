@@ -75,6 +75,10 @@ stacks-bench: ## controlled measurement of the five stacks (about 50 minutes; ne
 mlcompare: ## train the same network in Burn, PyTorch, TensorFlow, NumPy and Java (needs the TensorFlow venv, see docs/RESULTS_ML_COMPARE.md)
 	$(PY) ml_compare/run_all.py && $(PY) ml_compare/evaluate.py && $(PY) ml_compare/report.py
 
+extra: ## supplementary service experiments (parse cost, C-MAPSS model, overload) then their analysis (about 70 min)
+	scripts/extra_experiments.sh
+	$(PY) bench/analyze_extra.py
+
 paper: ## regenerate the manuscript tables and figures from results/ and compile paper/main.pdf (needs LaTeX)
 	$(PY) stacks/make_figures.py && $(PY) paper/make_paper_assets.py
 	cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && bibtex main >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null

@@ -1,0 +1,5 @@
+Five full predictive-maintenance stacks compared under one controlled protocol
+Rust service: 12x the throughput of Python and 1.2x that of Java at equal CPU
+Operator-visible latency is 49-56 ms in all five stacks, set by shared batching
+Burn matches PyTorch in accuracy and training time at one eighth of the memory
+Open code, data generator and checks reproduce every table in the paper

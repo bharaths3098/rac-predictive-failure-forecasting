@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "rust" / "target")) / "release"
 LOADGEN = TARGET / "rac-loadgen"
-RUST_SERVER = TARGET / "rac-server"
+RUST_SERVER = Path(os.environ.get("RAC_RUST_SERVER", TARGET / "rac-server"))
 JAVA_JAR = ROOT / "java_service" / "target" / "rac-java.jar"
 VENV_PY = os.environ.get("RAC_PYTHON", sys.executable)
 CLK = os.sysconf("SC_CLK_TCK")
@@ -37,18 +37,25 @@ LOADGEN_CPUS = "2,3,6,7"
 BASE_PORT = 19100
 
 
+MODEL_DIR = Path(os.environ.get("RAC_MODEL_DIR", ROOT / "models"))  # export.json, xgb_clf.json, xgb_rul.json
+DATA_CSV = os.environ.get("RAC_DATA_CSV", str(ROOT / "data/synthetic/test.csv"))
+JAVA_EXTRA = os.environ.get("RAC_JAVA_EXTRA", "").split()  # e.g. GC logging flags
+
+
 def service_cmd(service: str, vcpus: int, port: int) -> tuple[list[str], list[str]]:
     """Return (command, target URLs)."""
     bind = f"127.0.0.1:{port}"
+    exp = str(MODEL_DIR / "export.json")
     if service == "rust":
-        cmd = [str(RUST_SERVER), "--model", str(ROOT / "models/export.json"), "--bind", bind, "--workers", str(vcpus)]
+        cmd = [str(RUST_SERVER), "--model", exp, "--bind", bind, "--workers", str(vcpus)]
         return cmd, [f"http://{bind}"]
     if service == "python":
-        cmd = [VENV_PY, str(ROOT / "python_service/server.py"), "--bind", bind, "--workers", str(vcpus)]
+        cmd = [VENV_PY, str(ROOT / "python_service/server.py"), "--bind", bind, "--workers", str(vcpus), "--model", exp,
+               "--clf", str(MODEL_DIR / "xgb_clf.json"), "--rul", str(MODEL_DIR / "xgb_rul.json")]
         return cmd, [f"http://127.0.0.1:{port + i}" for i in range(vcpus)]
     if service == "java":
-        cmd = ["java", "-Xms256m", "-Xmx1g", "-XX:+UseG1GC", f"-XX:ActiveProcessorCount={vcpus}",
-               "-jar", str(JAVA_JAR), "--bind", bind, "--workers", str(vcpus), "--model", str(ROOT / "models/export.json")]
+        cmd = ["java", "-Xms256m", "-Xmx1g", "-XX:+UseG1GC", f"-XX:ActiveProcessorCount={vcpus}"] + JAVA_EXTRA + \
+              ["-jar", str(JAVA_JAR), "--bind", bind, "--workers", str(vcpus), "--model", exp]
         return cmd, [f"http://{bind}"]
     raise ValueError(service)
 
@@ -146,7 +153,7 @@ def run_loadgen(urls, profile, rate, duration, warmup, out: Path, label, extra=N
     cmd = ["taskset", "-c", LOADGEN_CPUS, str(LOADGEN), "--targets", ",".join(urls), "--profile", profile,
            "--rate", str(rate), "--duration", str(duration), "--warmup", str(warmup), "--out", str(out),
            "--label", label, "--seed", str(seed), "--assets", str(assets), "--connections", str(connections),
-           "--data", str(ROOT / "data/synthetic/test.csv")] + (extra or [])
+           "--data", DATA_CSV] + (extra or [])
     return subprocess.Popen(cmd, stderr=subprocess.PIPE, text=True)
 
 
@@ -162,9 +169,29 @@ def summarize_resources(samples, t0, t1):
             "rss_mb_end": rss[-1] / 2**20, "threads_max": max(s[3] for s in win), "samples": len(win)}
 
 
+MAX_BUSY = float(os.environ.get("RAC_MAX_BUSY", "0"))  # >0: wait (up to 5 min) until total CPU use over 3 s is below this fraction before each run
+
+
+def _busy_fraction(window: float = 3.0) -> float:
+    def read():
+        v = list(map(int, open("/proc/stat").readline().split()[1:]))
+        return sum(v), v[3] + v[4]  # total, idle + iowait
+    t0, i0 = read(); time.sleep(window); t1, i1 = read()
+    return 1.0 - (i1 - i0) / max(t1 - t0, 1)
+
+
+def wait_quiet() -> float:
+    t0 = time.time()
+    busy = _busy_fraction()
+    while MAX_BUSY > 0 and busy > MAX_BUSY and time.time() - t0 < 300:
+        busy = _busy_fraction()
+    return busy
+
+
 def one_run(service: str, vcpus: int, profile: str, rate: float, duration: float, warmup: float,
-            out: Path, rep: int, port: int, extra=None, restart_at: float | None = None, label: str = "") -> dict:
+            out: Path, rep: int, port: int, extra=None, restart_at: float | None = None, label: str = "", connections: int = 64) -> dict:
     out.parent.mkdir(parents=True, exist_ok=True)
+    load_before = wait_quiet()
     log = out.with_suffix(".server.log")
     proc, urls, t_launch = start_service(service, vcpus, port, log)
     try:
@@ -174,7 +201,7 @@ def one_run(service: str, vcpus: int, profile: str, rate: float, duration: float
         sampler = Sampler(proc.pid)
         sampler.start()
         lg = run_loadgen(urls, profile, rate, duration, warmup, out, label or f"{service}-c{vcpus}-{profile}-r{rep}",
-                         extra=extra, seed=1000 + rep)
+                         extra=extra, seed=1000 + rep, connections=connections)
         lg_sampler = Sampler(lg.pid, single=True)
         lg_sampler.start()
         start_unix = None
@@ -208,6 +235,7 @@ def one_run(service: str, vcpus: int, profile: str, rate: float, duration: float
         res["resources"]["idle_threads"] = idle_thr
         res["startup_ready_s"] = ready_s
         res["service"], res["vcpus"], res["rep"] = service, vcpus, rep
+        res["cpu_busy_before"] = load_before
         if restart_info:
             res["restart"] = restart_info
         out.write_text(json.dumps(res, indent=1))

@@ -8,6 +8,8 @@ description = "Actix Web service: ingestion, windowed features, Burn-free tree i
 [features]
 default = ["mqtt"]
 mqtt = ["dep:rumqttc"]
+# correctly rounded float parsing (serde_json by default may differ from the correctly rounded value by one unit in the last place)
+exact-floats = ["serde_json/float_roundtrip"]
 
 [dependencies]
 rac-core = { path = "../rac-core" }

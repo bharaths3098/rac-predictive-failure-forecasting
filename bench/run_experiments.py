@@ -31,7 +31,7 @@ import os
 RESULTS = Path(os.environ.get("RAC_RESULTS_DIR", H.ROOT / "results"))
 RAW = RESULTS / "raw"
 SERVICES = ["rust", "python", "java"]
-VCPUS = [1, 4]
+VCPUS = [int(v) for v in os.environ.get("RAC_VCPUS", "1,4").split(",")]
 
 
 def plan_path():

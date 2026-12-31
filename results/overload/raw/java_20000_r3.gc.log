@@ -1,0 +1,27 @@
+[0.006s] Using G1
+[0.158s] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 14M->2M(258M) 1.497ms
+[0.521s] GC(1) Pause Young (Normal) (G1 Evacuation Pause) 30M->5M(258M) 2.656ms
+[2.151s] GC(2) Pause Young (Normal) (G1 Evacuation Pause) 139M->8M(258M) 6.014ms
+[2.795s] GC(3) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 6.394ms
+[3.806s] GC(4) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.900ms
+[4.833s] GC(5) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 4.276ms
+[5.867s] GC(6) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 5.186ms
+[6.899s] GC(7) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 4.134ms
+[7.932s] GC(8) Pause Young (Normal) (G1 Evacuation Pause) 153M->9M(258M) 3.673ms
+[8.964s] GC(9) Pause Young (Normal) (G1 Evacuation Pause) 154M->8M(258M) 3.735ms
+[9.998s] GC(10) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.471ms
+[11.025s] GC(11) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.509ms
+[12.059s] GC(12) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.589ms
+[13.098s] GC(13) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.520ms
+[14.137s] GC(14) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.985ms
+[15.171s] GC(15) Pause Young (Normal) (G1 Evacuation Pause) 153M->8M(258M) 3.858ms
+[16.217s] GC(16) Pause Young (Normal) (G1 Evacuation Pause) 155M->9M(258M) 3.346ms
+[17.282s] GC(17) Pause Young (Normal) (G1 Evacuation Pause) 158M->9M(258M) 1.924ms
+[18.366s] GC(18) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.635ms
+[19.453s] GC(19) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.496ms
+[20.537s] GC(20) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.501ms
+[21.625s] GC(21) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.587ms
+[22.712s] GC(22) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.548ms
+[23.793s] GC(23) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.431ms
+[24.878s] GC(24) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.450ms
+[25.964s] GC(25) Pause Young (Normal) (G1 Evacuation Pause) 161M->9M(258M) 0.841ms

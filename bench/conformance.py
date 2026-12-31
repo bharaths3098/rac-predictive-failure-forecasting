@@ -28,9 +28,10 @@ def main():
     ap.add_argument("--tol-risk", type=float, default=2e-5)
     ap.add_argument("--tol-rul", type=float, default=2e-3)
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--golden", default=str(ROOT / "data/golden"), help="directory with messages.jsonl and expected.json")
     a = ap.parse_args()
-    msgs = [l.strip() for l in open(ROOT / "data/golden/messages.jsonl") if l.strip()]
-    exp = json.loads((ROOT / "data/golden/expected.json").read_text())
+    msgs = [l.strip() for l in open(Path(a.golden) / "messages.jsonl") if l.strip()]
+    exp = json.loads((Path(a.golden) / "expected.json").read_text())
     assert len(msgs) == len(exp)
     worst_risk = worst_rul = 0.0
     bad = 0

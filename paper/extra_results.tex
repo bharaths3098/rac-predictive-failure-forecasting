@@ -1,0 +1,39 @@
+Three further experiments address open points of the service comparison. All used the same harness, pinned CPUs and five runs per cell, with a guard that delays each run until the machine is idle (less than 8\% of CPU time busy in the preceding three seconds before every run reported here).
+
+\paragraph{Cost of correct number parsing.}
+The deviation described in Section~\ref{sec:platform} led us to build the Rust service with correctly rounded parsing of floating-point numbers and to compare it with the default build in the capacity test at four vCPU, alternating the two builds within each replicate (Table~\ref{tab:parse}). The corrected build passes both golden traces (maximum differences of $2.2\times10^{-16}$ in risk and 0 in remaining life on the synthetic trace, and $5.4\times10^{-20}$ and 0 on the C-MAPSS trace). It served 0.98 times as many requests per second as the default build (ratio of medians, interval 0.83 to 0.99; Mann--Whitney $p=0.008$). The lower end of the interval comes from the first corrected run of the session (49\,745 requests per second); without it, the ratio is 0.98 (0.97 to 0.99), so the cost of exact parsing is about 2\%, or 0.7~\textmu s of CPU per request. This is small against the gaps between the services, and the default build used for the main campaign therefore remains representative of the throughput of a conformant Rust service. The medians of both builds are about 12\% below the capacity of Table~\ref{tab:services}, which was measured in an earlier session: the machine drifts between sessions, and only ratios from within one session can be compared.
+
+\begin{table}[t]
+\centering\small
+\input{tables/parse}
+\caption{Capacity at four vCPU of the Rust service built with the default and with the correctly rounded number parser (five alternating runs each, one session).}\label{tab:parse}
+\end{table}
+
+\paragraph{Services with the C-MAPSS model.}
+The main campaign serves a model trained on the synthetic fleet. We repeated the capacity, steady and burst workloads at four vCPU with the XGBoost model trained on C-MAPSS FD001 and a trace of its test engines (160-byte messages), the steady and burst loads being rederived from the capacity of the slowest service in that session (Table~\ref{tab:cmapss-service}). The ranking and the size of the differences are the same as with the synthetic model: Rust served 13.1 times as many requests per second as Python (interval 12.7 to 13.8) and 1.20 times as many as Java (1.18 to 1.22), at 11~MB of memory against 796 and 292~MB. At steady load the p99 latency was 2.12~ms for Rust, 2.15~ms for Java (ratio 0.99, interval 0.96 to 1.01, $p=0.056$) and 4.62~ms for Python (ratio 0.46). Under bursts Python's p99 was 292~ms and Rust's and Java's 2.2~ms (Rust against Java: ratio 0.98, 0.95 to 0.99; adjusted $p=0.016$, a difference too small to matter). Absolute capacities are higher than in Table~\ref{tab:services} for all services, as expected for the smaller message, but they come from a different session and are not comparable across the two tables. These results show that the systems conclusions do not depend on the synthetic model; they do not replace a measurement with real industrial traffic.
+
+\begin{table}[t]
+\centering\small
+\input{tables/cmapss_service}
+\caption{Services at four vCPU serving the C-MAPSS model; medians of five runs, with the corresponding synthetic-model values of Table~\ref{tab:services} (earlier session) in parentheses.}\label{tab:cmapss-service}
+\end{table}
+
+\paragraph{Rust and Java near saturation.}
+The main workloads are set relative to the slowest service, so Rust and Java run far below their limits. To compare them where tail behaviour matters, we offered 20\,000 to 65\,000 messages per second at four vCPU (the capacity test gave 68\,137 for Rust and 57\,399 for Java), with 256 connections, 20~s after a 6~s warm-up, and logged the garbage collector of the Java service (Table~\ref{tab:overload}, Figure~\ref{fig:overload}). No request was lost or timed out in any of the 70 runs; overload shows as delay.
+Up to 40\,000 messages per second both services have a median latency of 1.2 to 1.4~ms. In this range Rust's p99.9 is 1.6 to 1.8 times lower than Java's (2.6 against 4.4~ms at 20\,000, 3.6 against 6.7~ms at 40\,000), and its p99 is equal or slightly lower (2.3 to 2.7 against 2.5 to 3.4~ms). The direction is the same in every run, but with five runs per cell and a Holm correction over seven load levels the smallest attainable adjusted $p$ is 0.056, so none of these differences reaches significance after correction.
+At 50\,000 messages per second Java's queue starts to grow: in three of five runs the median latency was 111, 347 and 647~ms, in the other two 1.4 and 1.7~ms. At 55\,000 the median latency was 1.5~s and at 60\,000 and 65\,000 it was 3.3 and 4.5~s, growing with the length of the run, as the offered load exceeds what the service can serve (it used 3.5 to 4.0 of the four cores).
+The Rust service kept a median latency of at most 1.7~ms (at most 2.8~ms in any single run) up to 65\,000 messages per second, 95\% of its capacity, but its tail grew as that limit approached: the p99 was 125 and 138~ms at 60\,000 and 65\,000 (ranges 5 to 281 and 37 to 239~ms), and a single run at 50\,000 reached 205~ms. These are short stalls on top of a low median and not a sustained queue.
+Garbage collection does not explain the Java results. In the 35 Java runs the collector paused 26 to 81 times, for 73 to 161~ms in total (below 0.7\% of the 26~s), and the longest single pause was 5.4 to 17.6~ms. The pauses of 6 to 10~ms are of the same size as Java's p99.9 at low load, which fits a small contribution to the extreme tail there, but we did not test this. One Java run at 40\,000 messages per second had a p99 of 519~ms although its longest pause was 17.6~ms, and the cause of the isolated stalls of both services is unknown (the machine was idle before each of these runs, and we cannot exclude activity during them).
+In short, the two services are indistinguishable in median latency until Java saturates, Rust has a somewhat lower extreme tail below saturation, and Java queues from about 87\% of its capacity while Rust keeps a low median to about 95\% of its own.
+
+\begin{table}[t]
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/overload}}
+\caption{Rust and Java near saturation at four vCPU: latency from the intended send time (median over five runs per cell) and, for Java, the median number of collector pauses longer than 5~ms and the total pause time per run.}\label{tab:overload}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{overload.png}
+\caption{Rust and Java under increasing offered load at four vCPU: p99 latency (median, with the range of the five runs shaded), p99.9 latency and median latency, on logarithmic axes.}\label{fig:overload}
+\end{figure}

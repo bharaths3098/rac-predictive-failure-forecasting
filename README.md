@@ -92,7 +92,8 @@ Medians of five independent runs on the synthetic fleet, one laptop CPU (details
 * On real NASA C-MAPSS FD001 the models reach AUROC 0.996–0.998 and XGBoost predicts remaining life with a last-window RMSE of 13.65 cycles; on the FD003 engines (a second fault mode) XGBoost keeps AUROC 0.995 while logistic regression falls to 0.428.
 * Five full stacks (Rust + Svelte, Python/Java + React/Angular) measured end to end: operator-visible latency is the same for all (49–56 ms, mostly the shared 100 ms batching); Rust's backend has up to 11× lower tail latency than Python and 5× lower than Java at light load (not significantly different from Java at heavy load) and 15–21× less memory; Svelte ships 32 kB of JavaScript against 56 kB (Angular) and 83 kB (React), but Angular renders fastest. See [docs/STACKS.md](docs/STACKS.md).
 * The same neural network trained with Burn, PyTorch, TensorFlow, NumPy and Java gives identical accuracy; Burn matches PyTorch's training time on one thread at one eighth of its memory. See [docs/ML_COMPARE.md](docs/ML_COMPARE.md).
-* What the experiment does not show: systems results with the real-data model, Rust vs Java under overload, Cassandra or MQTT cost, cloud numbers. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+* Supplementary experiments ([docs/RESULTS.md](docs/RESULTS.md) §11): with the C-MAPSS model the service ranking is unchanged (Rust 13.1× Python, 1.20× Java); near saturation Java queues from about 87 % of its capacity while Rust keeps a low median to about 95 %, with garbage collection ruled out as the cause; correctly rounded JSON float parsing in Rust costs about 2 %.
+* What the experiment does not show: Cassandra or MQTT cost, cloud numbers, a dedicated-machine repeat. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Publishing the console (GitHub Pages)
 
@@ -130,7 +131,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Protocol and threats to v
 
 ## Paper
 
-A first full draft of the manuscript is in [paper/](paper/): `main.tex` (compiled `main.pdf`, 13 pages), `references.bib` (only verified or standard references) and `author_review.md`, the list of what is verified, what is not and what only the author can decide. Tables and figures are generated from `results/` (`make paper`).
+A full draft of the manuscript in a Q1 review layout is in [paper/](paper/): `main.tex` (compiled `main.pdf`, 29 pages, double-spaced with line numbers), `submission/` (highlights, cover letter, declarations to confirm), `AUTONOMOUS_LOG.md`, `references.bib` (only verified or standard references) and `author_review.md`, the list of what is verified, what is not and what only the author can decide. Tables and figures are generated from `results/` (`make paper`).
 
 ## License
 

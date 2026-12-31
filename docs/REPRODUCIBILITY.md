@@ -96,3 +96,13 @@ The split of the training engines into training and validation uses a fixed seed
 ## 5. Other real datasets
 
 Results on the real benchmarks must be added as new, separately labelled result sets (`runs/<dataset>/`), never over the synthetic ones. `docs/DATASETS.md` lists the adapter commands.
+
+## 6. Supplementary experiments
+
+```bash
+cargo build --release -p rac-server --features exact-floats --target-dir ~/.cache/rac-target-exact   # correctly rounded float parsing
+scripts/extra_experiments.sh        # parse cost, services with the C-MAPSS model, overload ramp (about 70 min; machine idle)
+python bench/analyze_extra.py       # results/summary/extra*.csv|json, results/figures/overload.png, paper/tables/{parse,cmapss_service,overload}.tex
+```
+
+`bench/harness.py` accepts `RAC_MODEL_DIR`, `RAC_DATA_CSV`, `RAC_JAVA_EXTRA`, `RAC_RUST_SERVER` and `RAC_MAX_BUSY` (wait until the machine is that idle before each run); defaults reproduce the main campaign. Quiet-machine readings are stored as `cpu_busy_before` in every run file.
