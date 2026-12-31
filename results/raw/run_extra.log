@@ -1,0 +1,38 @@
+[capacity] java vcpus=1 rep=3
+    -> 25174 req/s p50=2415us cpu=1.00 loadgen_cpu=0.35
+[capacity] rust vcpus=1 rep=3
+    -> 36647 req/s p50=1689us cpu=1.00 loadgen_cpu=0.42
+[capacity] python vcpus=1 rep=3
+    -> 2533 req/s p50=24623us cpu=1.00 loadgen_cpu=0.08
+[capacity] rust vcpus=4 rep=3
+    -> 63258 req/s p50=978us cpu=3.87 loadgen_cpu=1.52
+[capacity] python vcpus=4 rep=3
+    -> 4790 req/s p50=53087us cpu=3.99 loadgen_cpu=0.15
+[capacity] java vcpus=4 rep=3
+    -> 50097 req/s p50=1180us cpu=3.95 loadgen_cpu=1.20
+[capacity] java vcpus=4 rep=4
+    -> 50752 req/s p50=1170us cpu=3.97 loadgen_cpu=1.21
+[capacity] python vcpus=1 rep=4
+    -> 2323 req/s p50=26527us cpu=1.00 loadgen_cpu=0.08
+[capacity] python vcpus=4 rep=4
+    -> 5213 req/s p50=49151us cpu=4.00 loadgen_cpu=0.13
+[capacity] java vcpus=1 rep=4
+    -> 30735 req/s p50=2001us cpu=1.00 loadgen_cpu=0.33
+[capacity] rust vcpus=4 rep=4
+    -> 67250 req/s p50=945us cpu=3.96 loadgen_cpu=1.57
+[capacity] rust vcpus=1 rep=4
+    -> 39447 req/s p50=1587us cpu=1.00 loadgen_cpu=0.41
+== stage capacity finished in 267s
+[fault] java vcpus=4 rate=2240 rep=3
+    -> ok=75100 p50=1199 p99=2273 max=100223us err=1144+0 rss=299MB cpu=0.09
+[fault] rust vcpus=4 rate=2240 rep=3
+    -> ok=76181 p50=1165 p99=2159 max=7899us err=9+0 rss=10MB cpu=0.07
+[fault] python vcpus=4 rate=2240 rep=3
+    -> ok=74202 p50=1794 p99=9735 max=102719us err=2093+0 rss=793MB cpu=0.60
+[fault] python vcpus=4 rate=2240 rep=4
+    -> ok=74353 p50=1704 p99=3689 max=17791us err=2089+0 rss=793MB cpu=0.61
+[fault] rust vcpus=4 rate=2240 rep=4
+    -> ok=76319 p50=1157 p99=2217 max=7915us err=11+0 rss=10MB cpu=0.08
+[fault] java vcpus=4 rate=2240 rep=4
+    -> ok=74992 p50=1211 p99=4255 max=130687us err=1413+0 rss=293MB cpu=-0.00
+== stage fault finished in 259s

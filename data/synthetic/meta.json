@@ -1,0 +1,27 @@
+{
+  "generator": "ml/synth.py",
+  "seed": 2026,
+  "synthetic": true,
+  "n_sensors": 14,
+  "n_ops": 3,
+  "rul_cap": 125,
+  "splits": {
+    "train": {
+      "engines": 140,
+      "rows": 33505
+    },
+    "val": {
+      "engines": 30,
+      "rows": 7051
+    },
+    "test": {
+      "engines": 40,
+      "rows": 9710
+    },
+    "test_shift": {
+      "engines": 30,
+      "rows": 7386
+    }
+  },
+  "note": "Synthetic C-MAPSS-like data. Do not report as real benchmark results."
+}

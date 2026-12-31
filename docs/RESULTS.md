@@ -1,0 +1,130 @@
+# Results
+
+All numbers below come from the synthetic fleet and were measured on one machine (Intel Core i7-1165G7, four cores with SMT, `powersave`
+governor, Linux 7.0, Rust 1.96.0, OpenJDK 21, Python 3.12, XGBoost 3.5.0). The complete tables with intervals are in
+[RESULTS_TABLES.md](RESULTS_TABLES.md) (generated from `results/summary/`); every figure referenced here is in `results/figures/`.
+Protocol, controls and threats to validity are in [METHODOLOGY.md](METHODOLOGY.md). Replication instructions are in
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+
+Unless stated otherwise, cells are medians over five independent service starts. "4 vCPU" means the service was pinned to two physical cores and
+their SMT siblings; "1 vCPU" to a single logical CPU. Latency is measured from the intended send time of each message.
+
+## 1. Summary against the research questions
+
+| RQ | Finding (synthetic fleet, this machine) | Strength of evidence |
+|---|---|---|
+| RQ1 Performance | Rust sustained 68 100 requests/s at 4 vCPU, against 57 400 for Java (Rust 1.19×) and 5 500 for Python (Rust 12.4×). Peak resident memory was 10 MB for Rust, about 290 MB for Java and 794 MB for Python. Under steady load at 60 % of Python's capacity, Rust and Java had practically the same latency (p99 2.13 ms and 2.18 ms) and Python was about twice as high (4.13 ms). | Large effects, Holm-adjusted p = 0.016 for capacity and memory (the smallest value attainable with five runs per group). Rust–Java latency differences are 1–7 % and are not a meaningful separation. |
+| RQ2 Concurrency | With bursts of six times the base rate (8 400 messages/s for 2 s every 8 s) the Python service queued: p99 287 ms, back to normal about one second after each burst. Rust (p99 2.1 ms) and Java (2.3 ms) showed no queue build-up and no timeouts in any run. | The burst peaked at 10–14 % of the CPU budget of Rust and Java, so the test shows that they hold this load; it does not locate their limits (§4). |
+| RQ3 Forecasting | Quality is a property of the model, not of the serving language: the Rust and Java services reproduce the reference predictions to 2×10⁻¹⁶ and Python's XGBoost path to 2×10⁻⁷. On this synthetic data logistic regression (AUROC 0.987) is as good as XGBoost (0.984). A Burn MLP trained and run in Rust reaches the same quality (0.984). | Single synthetic dataset; no claim about real equipment. |
+| RQ4 Deployment | After a SIGKILL the Rust service was answering again within about 10 ms (longest interval without a successful response 0.01 s), Java after 0.60 s and Python after 0.93 s. Rust exposes Prometheus metrics at about 10 MB of memory. Maintainability was not measured. | Restart time is dominated by process start-up. State is lost in all three services. |
+
+Outcome of the decision tree on slide 20: the result **depends on the workload**. Against Python, Rust is better on every measured axis. Against Java, Rust is better on capacity
+(about 1.2×), memory (about 29×, in part a consequence of the JVM's initial heap setting, see §6) and restart time, and equivalent on latency at the loads tested.
+
+## 2. Capacity (closed loop)
+
+| 4 vCPU | Throughput (req/s) | CPU (cores) | Peak RSS (MB) | req/s per core |
+|---|---|---|---|---|
+| Rust | 68 137 | 3.96 | 10 | 17 500 |
+| Java | 57 399 | 3.97 | 302 | 14 513 |
+| Python | 5 481 | 4.00 | 794 | 1 372 |
+
+At 1 vCPU the figures are 39 998 (Rust), 31 146 (Java) and 2 704 (Python) requests/s. The ratio baseline ÷ Rust for throughput is 0.84 (95 % interval 0.70–0.91) for Java and 0.08 (0.07–0.09) for Python
+at 4 vCPU; at 1 vCPU 0.78 (0.63–0.85) and 0.07 (0.06–0.07). All three services saturated their CPU budget (3.96–4.00 cores), so the comparison is a comparison of CPU cost per request:
+about 57 µs for Rust, 69 µs for Java and 729 µs for Python at 4 vCPU (25, 32 and 369 µs at 1 vCPU). The load generator used at most 1.57 of its four pinned cores, so it was not the bottleneck.
+The per-request cost roughly doubles from 1 to 4 vCPU for every service because the extra vCPUs are SMT siblings of busy cores; this affects all three alike.
+
+Python scales poorly beyond one worker here (5 481 requests/s with four worker processes against 2 704 with one). Each process holds its own copy of the interpreter, NumPy and XGBoost, which accounts for its memory footprint.
+
+Figures: `results/figures/bench_capacity_c1.png`, `bench_capacity_c4.png`.
+
+## 3. Steady load
+
+The offered load was 60 % of the slowest service's capacity: 1 680 messages/s at 1 vCPU and 3 360 at 4 vCPU. All services answered every request.
+
+| 4 vCPU | p50 (ms) | p99 (ms) | p99.9 (ms) | CPU (cores) | Peak RSS (MB) |
+|---|---|---|---|---|---|
+| Rust | 1.16 | 2.13 | 2.26 | 0.19 | 10 |
+| Java | 1.18 | 2.18 | 2.35 | 0.23 | 288 |
+| Python | 1.82 | 4.13 | 7.19 | 1.98 | 794 |
+
+Rust and Java differ by 1–4 % in these percentiles (p99.9 ratio 1.04, interval 1.01–1.12). The floor of about 1.1 ms at the median is set by the measurement chain (loopback TCP, the load generator's timer resolution
+and scheduling), not by the 25–60 µs the services spend on a request; the services therefore cannot be separated on latency at this load. They can on CPU: Python used 10.3 times the CPU of Rust (interval 9.9–10.8); Java used 1.17 times (0.88–1.23, p = 0.69, no difference detected).
+At 1 vCPU the picture is the same (p99 2.16, 2.31 and 4.04 ms for Rust, Java and Python).
+
+Figures: `bench_steady_latency_c*.png`, `bench_steady_resources_c*.png`.
+
+## 4. Burst load
+
+Base rate 700 messages/s (1 vCPU) or 1 400 (4 vCPU), multiplied by six for 2 s every 8 s. The peak rate is 150 % of the Python service's capacity and about 10–14 % of the CPU budget of Rust and Java.
+
+| 4 vCPU | p50 (ms) | p99 (ms) | p99.9 (ms) | peak per-second p99 (ms) | drain time (s) | timeouts |
+|---|---|---|---|---|---|---|
+| Rust | 1.15 | 2.1 | 2.3 | 2.2 | 0.0 | 0 |
+| Java | 1.17 | 2.3 | 4.4 | 2.7 | 0.0 | 0 |
+| Python | 27.7 | 287 | 311 | 244 | 1.0 | 0 |
+
+For Python the median p99 over five runs is 287 ms, but the interval is wide (271–1 124 ms) because one run queued for much longer; at 1 vCPU the five runs agree more closely (316 ms, interval 304–333 ms).
+Java's tail is above Rust's, but by a small factor: p99.9 is 1.9 times Rust's at 4 vCPU (1.27–3.48) and 3.6 times at 1 vCPU (2.3–5.8), with p99 ratios of 1.06 and 1.65. This is consistent with the
+garbage-collection and warm-up effect that slide 13 hypothesises, but the data cannot attribute it: no collector logs were taken and the effect is small in absolute terms (a few milliseconds).
+
+Because the burst was set relative to the slowest service, it did not stress Rust or Java. A test above Java's capacity (offered load between 58 000 and 68 000 requests/s) is the experiment that would show where the
+tail diverges; it is listed in [LIMITATIONS.md](LIMITATIONS.md).
+
+Figures: `bench_burst_timeline_c*.png`, `bench_burst_latency_c*.png`.
+
+## 5. Fault injection and restart (4 vCPU)
+
+Offered load 2 240 messages/s; 5 % of messages truncated, 0.5 % of requests abandoned with a closed connection, and a SIGKILL of the service one third into the measured window followed by an immediate restart.
+
+| | longest interval without a success (s) | service ready after restart (s)* | failed requests during the run | unexpected responses |
+|---|---|---|---|---|
+| Rust | 0.01 | 0.05 | 12 | 0 |
+| Java | 0.60 | 0.60 | 1 169 | 0 |
+| Python | 0.93 | 0.96 | 2 093 | 0 |
+
+\* measured by polling `/health` every 50 ms, so 0.05 s is the resolution limit for Rust; the load generator's own view (first column) shows that the interruption was about 10 ms.
+
+Across its five fault runs each service answered the malformed payloads with HTTP 400 (about 23 000 of them), survived 2 100–2 200 abandoned connections and returned no unexpected status code. Per-asset windows are lost
+at a restart in all three services: an asset needs 30 new samples before it is predicted again. CPU use was not measured in the fault runs (the sampler follows the original process).
+
+Figure: `bench_fault_timeline.png`.
+
+## 6. How to read these results
+
+* **Python's gap includes its stack.** The Python service spends about 370–730 µs of CPU per request, against 25–60 µs for the others. Part of this is interpreter overhead and part is the cost of two calls into the XGBoost C++ predictor per message and of NumPy on a small array. The experiment compares the stacks an engineer would build, not the language in isolation.
+* **Java's memory includes its configuration.** The JVM was started with `-Xms256m`, so about 256 MB is reserved from the start. Rust's 10 MB is a property of the design (no runtime, no heap sizing); Java's figure would fall with a smaller initial heap and the latency effect of doing so was not measured.
+* **Latency floor.** All services share about 1.1 ms at the median, set by the measurement setup; improvements below that would not show in these figures.
+* **Same machine.** The load generator and services share the CPU package. The load generator used at most 0.1 cores in the latency stages and 1.6 in the capacity stage.
+* **Synthetic data.** The message size and model size, which drive the systems results, are realistic for the 14-sensor schema; the forecasting numbers are not evidence about industrial equipment.
+
+## 7. Forecasting models
+
+Failure within 30 cycles; 87 window features; engine-level cluster bootstrap for the intervals.
+
+| Model | AUROC | AUPRC | F1 | AUROC on shifted engines |
+|---|---|---|---|---|
+| Logistic regression | 0.987 [0.983, 0.991] | 0.930 [0.909, 0.951] | 0.851 | 0.961 |
+| Random forest | 0.981 [0.970, 0.989] | 0.923 [0.889, 0.951] | 0.847 | 0.950 |
+| XGBoost (served) | 0.984 [0.976, 0.990] | 0.916 [0.880, 0.949] | 0.832 | 0.945 |
+| SVM (RBF) | 0.973 [0.957, 0.986] | 0.893 [0.851, 0.931] | 0.814 | 0.903 |
+
+The intervals overlap for the first three models: on this data they cannot be ranked. Remaining useful life: RMSE 18.4 cycles (ridge), 19.3 (XGBoost), 20.6 (random forest) on the test engines and 28–36 on the shifted engines.
+Forward-filled sensor dropout of up to 40 % left AUROC at 0.982 or above. The Burn MLP (87-128-64-1, selected by validation AUROC from 18 configurations) reaches AUROC 0.984 and AUPRC 0.926 and the same trees evaluated in Rust give
+0.984 and 0.916, which equals the Python value and confirms the port. Serving cost in Rust: a single row takes 10.8 µs through the Burn network and 4.4 µs through the trees; for batches the multi-threaded Burn path processes 1.5 million rows/s against 0.2 million for the single-threaded tree evaluator.
+
+Selection rule of slide 17 (the smallest model that meets the accuracy target) would pick logistic regression on this synthetic data. XGBoost is served because the proposal names it as the main tabular model and
+because tree ensembles make the serving comparison informative; the decision should be revisited on real data.
+
+## 8. Queueing model of the burst workload
+
+A FIFO queue with as many servers as vCPUs, log-normal service times with the measured CPU cost per request as mean, one request in flight per asset and a constant client overhead (calibrated from the steady median) reproduces the
+steady-load p99 for Python (4.2 against 4.0 ms at 1 vCPU) and predicts the burst p99 of Python at 970–1 070 ms against 290–320 ms measured, an overestimate of about three times. For Rust and Java the model predicts burst p99 of 1.7–1.9 ms against 2.1–3.5 ms measured:
+the right order of magnitude and the right conclusion (no queueing at these utilisations), but it underestimates the measured tail, which comes from effects outside a plain queue. The model is a reasoning aid; it is not validated well enough to extrapolate.
+Figure: `results/figures/queue_model.png`; table in RESULTS_TABLES.md.
+
+## 9. Data-handling notes
+
+* A first campaign was aborted because the Rust service closed idle keep-alive connections after Actix's default five seconds, which produced two spurious client errors per run. The server timeout was set to 75 s (aiohttp's default) and the load generator now retries once on a stale pooled connection; no retries occurred in the final capacity, steady and burst runs. The aborted campaign is kept in `results/archive/`.
+* The laptop suspended for nine hours during the fault stage of the final campaign. The one run it overlapped (Python, replicate 0) was discarded (`results/archive/suspend_affected/`) and repeated with suspension blocked. Replicates 3 and 4 of the capacity and fault stages were added after the original three-replicate design to reach five runs per group; the offered loads of the open-loop stages were derived from the first three capacity replicates and left unchanged (`results/raw/plan.initial.json`).
+* The statistical analysis was corrected before any result was written up: Holm's adjustment is applied within the two baseline comparisons of each metric, because adjusting across all comparisons of the campaign made every result non-significant at five runs per group.

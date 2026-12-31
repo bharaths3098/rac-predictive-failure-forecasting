@@ -1,0 +1,56 @@
+# Reproducible entry points for the whole project.  `make help` lists them.
+SHELL := /bin/bash
+ROOT := $(CURDIR)
+VENV ?= $(HOME)/.cache/rac-venv
+PY := $(VENV)/bin/python
+CARGO_TARGET_DIR ?= $(ROOT)/rust/target
+MVN ?= mvn
+export CARGO_TARGET_DIR
+export RAC_PYTHON := $(PY)
+
+.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo clean
+help:
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/' | column -t -s'-' ; true
+
+setup: ## create the Python venv and install the Python/Node dependencies
+	python3 -m venv $(VENV)
+	$(VENV)/bin/pip install -q -r requirements.txt
+	cd dashboard && npm install --no-audit --no-fund
+
+data: ## generate the synthetic run-to-failure fleet
+	cd ml && $(PY) synth.py --out ../data/synthetic
+
+train: data ## train the four baselines, export the served models, write golden traces
+	cd ml && $(PY) -W ignore train.py
+	$(PY) scripts/make_replay.py
+
+build: ## build the Rust workspace (service, load generator, broker)
+	cd rust && cargo build --release
+
+java: ## build the Java reference service (needs Maven; works on a JRE-only machine via ecj)
+	cd java_service && $(MVN) -q -DskipTests package
+
+dashboard: ## build the Svelte dashboard
+	cd dashboard && npm run build
+
+test: ## unit tests (Rust, Python)
+	cd rust && cargo test --release
+	$(PY) -m pytest -q tests
+
+conformance: ## verify that the Rust, Python and Java services compute the same function
+	bash scripts/conformance.sh
+
+bench: ## run the complete benchmark campaign (about 1 hour; keep the machine idle)
+	$(PY) bench/run_experiments.py --stage all
+
+analyze: ## statistics, figures, queueing model, dashboard data and result tables from results/raw
+	$(PY) bench/analyze.py
+	$(PY) sim/queue_sim.py
+	$(PY) bench/analyze.py
+	$(PY) bench/make_tables.py
+
+demo: build dashboard ## start broker + service + simulator and serve the dashboard on :8080
+	bash scripts/demo.sh
+
+clean:
+	rm -rf results/raw dashboard/dist

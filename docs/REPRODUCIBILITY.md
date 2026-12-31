@@ -1,0 +1,87 @@
+# Reproducibility
+
+Three kinds of result need different standards of reproduction.
+
+| Artefact | Standard | How it is checked |
+|---|---|---|
+| Synthetic data, trained models, golden traces, forecasting metrics | **bit-for-bit** | `python scripts/verify_repro.py` |
+| Statistical analysis and tables from the raw benchmark runs | **bit-for-bit** (fixed bootstrap seeds) | `python scripts/verify_repro.py --skip-train` |
+| Benchmark timings | **statistical**: same conclusions, ratios within tolerance (timings depend on hardware) | `bench/check_reproduction.py` |
+
+## 1. Environment
+
+| Component | Pinned by |
+|---|---|
+| Rust 1.96.0 | `rust/rust-toolchain.toml`, `rust/Cargo.lock`, `rust/burn/Cargo.lock` |
+| Python 3.12 packages | `requirements.lock.txt` (exact versions of the environment used), `requirements.txt` (minimum versions) |
+| Node 22 packages | `dashboard/.nvmrc`, `dashboard/package-lock.json` |
+| Java 21, Maven 3.9.9, Vert.x 4.5.10, Jackson 2.17.2, plugin versions | `java_service/pom.xml` |
+| Random seeds | generator 2026 (`ml/synth.py`), models 7 (`ml/train.py`), load generator `1000 + replicate`, bootstrap seeds in `bench/analyze.py` |
+| Machine and software versions of the campaign | `results/raw/env.json` |
+| Offered loads | `results/raw/plan.json` (and the frozen `plan.initial.json`) |
+| Every input and output | `results/MANIFEST.sha256` (SHA-256 of 126 files) |
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.lock.txt
+python scripts/make_manifest.py --check    # the working tree matches the manifest
+```
+
+## 2. Deterministic parts
+
+```bash
+python scripts/verify_repro.py
+```
+
+1. regenerates the synthetic fleet from its seed and compares the SHA-256 of all four CSV files;
+2. retrains the four classifiers and three regressors from scratch and requires identical metrics (tolerance 1e-6) and **identical** `export.json`, `xgb_clf.json`, `xgb_rul.json` and golden trace;
+3. re-runs `bench/analyze.py` on a copy of `results/raw` and requires the same `summary.csv`, `comparisons.csv` and `runs.csv`;
+4. checks the manifest.
+
+Result on the development machine (Python 3.12, XGBoost 3.5.0): all checks pass, including byte-identical model files. A different XGBoost or scikit-learn
+version may change tree construction; in that case step 2 reports the difference and the metrics tolerance shows how large it is.
+
+## 3. The benchmark campaign
+
+```bash
+make build java                         # Rust and Java binaries
+make conformance                        # the three services must compute the same function
+RAC_RESULTS_DIR=/tmp/repro python bench/run_experiments.py --stage all --reps 5   # about 1.5 h, machine idle and awake
+RAC_RESULTS_DIR=/tmp/repro python bench/analyze.py
+python bench/check_reproduction.py --candidate /tmp/repro/summary/comparisons.csv
+```
+
+`RAC_RESULTS_DIR` keeps a reproduction apart from the stored results. The check compares **ratios between services** (baseline median ÷ Rust median) for
+capacity, memory, steady and burst tail latency and recovery. A ratio reproduces when it is on the same side of 1 and within a factor of 1.5 of the stored one, or inside the stored bootstrap
+interval. Absolute values are not compared because they depend on the CPU, its frequency governor and thermal state.
+
+To keep a run comparable:
+
+* use the same vCPU sets (`bench/harness.py`: server on logical CPUs `0` or `0,4,1,5`, load generator on `2,3,6,7`; adjust to the topology of your machine so that the 4-vCPU set is two physical cores and their SMT siblings);
+* keep the machine idle and prevent suspend (`systemd-inhibit --what=sleep:idle ...`); a nine-hour suspend invalidated one run in the original campaign;
+* record `governor`, kernel and versions (written automatically to `env.json`).
+
+### Reproduction on the development machine
+
+A shorter campaign (two runs per group, 16 s windows) was run in a separate directory and compared with the stored results: see the table at the end of this file.
+
+Command used (candidate results in a separate directory, two runs per group, 16 s measured windows, offered loads re-derived from that campaign's own capacity test):
+
+```bash
+RAC_RESULTS_DIR=/tmp/repro python bench/run_experiments.py --stage all --reps 2 --duration 16 --warmup 5
+RAC_RESULTS_DIR=/tmp/repro python bench/analyze.py
+python bench/check_reproduction.py --candidate /tmp/repro/summary/comparisons.csv
+```
+
+**27 of 30 key ratios reproduced.** All capacity and memory ratios (16 of 16) reproduced, as did the steady and burst tail-latency ratios against Python at 4 vCPU. The three that did not:
+
+| Comparison | Stored ratio | New ratio | Reading |
+|---|---|---|---|
+| Burst p99, Java ÷ Rust, 4 vCPU | 1.06 | 1.82 | Same direction (Java's tail is above Rust's). Java's burst tail varied between runs (stored interval 1.02–1.07 from five runs; two runs here). |
+| Fault longest outage, Java ÷ Rust, 4 vCPU | 84.6 | 133.3 | Same direction. The Rust interruption is about 10 ms, so the ratio is sensitive to a few milliseconds. |
+| Steady p99, Python ÷ Rust, 1 vCPU | 1.88 | 4.65 | Same direction (Python higher). With two runs, one slow Python run moves the median; the 4 vCPU ratio reproduced (1.94 against 2.21). |
+
+No qualitative conclusion changed: the ordering of the services was the same on every metric. The candidate campaign used two runs per group, so it is a weaker sample than the stored five; with five or more runs the tolerance check is the appropriate test.
+
+## 4. Real datasets
+
+Results on the real benchmarks must be added as new, separately labelled result sets (`runs/<dataset>/`), never over the synthetic ones. `docs/DATASETS.md` lists the adapter commands.

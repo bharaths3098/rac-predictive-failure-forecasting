@@ -1,0 +1,181 @@
+{
+  "architecture": "MLP 87-128-64-1, ReLU, Adam lr=0.0003, weight decay=0, batch=256, <= 25 epochs (best on validation AUROC: epoch 2)",
+  "backend": "ndarray (CPU)",
+  "burn_mlp": {
+    "test": {
+      "auprc": 0.9261960935711786,
+      "auroc": 0.9841610034861656,
+      "brier": 0.031999716361667145,
+      "f1": 0.8530020703933747
+    },
+    "test_shift": {
+      "auprc": 0.8129107434065772,
+      "auroc": 0.959077609538439,
+      "brier": 0.05417963188248184,
+      "f1": 0.7409502262443439
+    }
+  },
+  "burn_version": "0.22.1",
+  "parameters": 19585,
+  "search": [
+    {
+      "best_epoch": 2,
+      "hidden": 32,
+      "lr": 0.001,
+      "val_auroc": 0.9829391431841964,
+      "weight_decay": 0.0
+    },
+    {
+      "best_epoch": 8,
+      "hidden": 32,
+      "lr": 0.001,
+      "val_auroc": 0.9835805980632465,
+      "weight_decay": 0.009999999776482582
+    },
+    {
+      "best_epoch": 19,
+      "hidden": 32,
+      "lr": 0.001,
+      "val_auroc": 0.983570768906281,
+      "weight_decay": 0.10000000149011612
+    },
+    {
+      "best_epoch": 4,
+      "hidden": 32,
+      "lr": 0.0003,
+      "val_auroc": 0.9801313830647721,
+      "weight_decay": 0.0
+    },
+    {
+      "best_epoch": 17,
+      "hidden": 32,
+      "lr": 0.0003,
+      "val_auroc": 0.9832204004152819,
+      "weight_decay": 0.009999999776482582
+    },
+    {
+      "best_epoch": 17,
+      "hidden": 32,
+      "lr": 0.0003,
+      "val_auroc": 0.9827447101729727,
+      "weight_decay": 0.10000000149011612
+    },
+    {
+      "best_epoch": 1,
+      "hidden": 64,
+      "lr": 0.001,
+      "val_auroc": 0.9829261400286274,
+      "weight_decay": 0.0
+    },
+    {
+      "best_epoch": 8,
+      "hidden": 64,
+      "lr": 0.001,
+      "val_auroc": 0.9835447625951431,
+      "weight_decay": 0.009999999776482582
+    },
+    {
+      "best_epoch": 19,
+      "hidden": 64,
+      "lr": 0.001,
+      "val_auroc": 0.9837771812025564,
+      "weight_decay": 0.10000000149011612
+    },
+    {
+      "best_epoch": 4,
+      "hidden": 64,
+      "lr": 0.0003,
+      "val_auroc": 0.98239413690787,
+      "weight_decay": 0.0
+    },
+    {
+      "best_epoch": 8,
+      "hidden": 64,
+      "lr": 0.0003,
+      "val_auroc": 0.9835404623389707,
+      "weight_decay": 0.009999999776482582
+    },
+    {
+      "best_epoch": 17,
+      "hidden": 64,
+      "lr": 0.0003,
+      "val_auroc": 0.9828552881888345,
+      "weight_decay": 0.10000000149011612
+    },
+    {
+      "best_epoch": 1,
+      "hidden": 128,
+      "lr": 0.001,
+      "val_auroc": 0.9836592313189705,
+      "weight_decay": 0.0
+    },
+    {
+      "best_epoch": 19,
+      "hidden": 128,
+      "lr": 0.001,
+      "val_auroc": 0.9838404564005218,
+      "weight_decay": 0.009999999776482582
+    },
+    {
+      "best_epoch": 19,
+      "hidden": 128,
+      "lr": 0.001,
+      "val_auroc": 0.9837466698611427,
+      "weight_decay": 0.10000000149011612
+    },
+    {
+      "best_epoch": 2,
+      "hidden": 128,
+      "lr": 0.0003,
+      "val_auroc": 0.9841519178118658,
+      "weight_decay": 0.0
+    },
+    {
+      "best_epoch": 8,
+      "hidden": 128,
+      "lr": 0.0003,
+      "val_auroc": 0.9837182062607635,
+      "weight_decay": 0.009999999776482582
+    },
+    {
+      "best_epoch": 8,
+      "hidden": 128,
+      "lr": 0.0003,
+      "val_auroc": 0.9829402694417653,
+      "weight_decay": 0.10000000149011612
+    }
+  ],
+  "selection": "grid search on validation AUROC (18 configurations)",
+  "serving_cost": {
+    "batch_rows_per_s": {
+      "burn": 1471791.4387183054,
+      "xgboost_single_thread": 216529.45326059803
+    },
+    "single_row_us": {
+      "burn_p50": 10.841,
+      "burn_p99": 12.338,
+      "xgboost_p50": 4.406,
+      "xgboost_p99": 7.089
+    }
+  },
+  "synthetic": true,
+  "threshold": 0.5299999713897705,
+  "train_seconds_all_configs": 29.135090679,
+  "xgboost_rust_evaluator": {
+    "nodes": 6413,
+    "test": {
+      "auprc": 0.9155998213970375,
+      "auroc": 0.9835883235514761,
+      "brier": 0.033761506730605594,
+      "f1": 0.8317483540599854
+    },
+    "test_shift": {
+      "auprc": 0.773672688704816,
+      "auroc": 0.9452265456267397,
+      "brier": 0.06704928562312319,
+      "f1": 0.6480314960629922
+    },
+    "threshold": 0.20000000298023224,
+    "trees": 249
+  }
+}

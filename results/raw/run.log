@@ -1,0 +1,192 @@
+[capacity] python vcpus=1 rep=0
+    -> 2704 req/s p50=23487us cpu=1.00 loadgen_cpu=0.09
+[capacity] java vcpus=4 rep=0
+    -> 57399 req/s p50=1038us cpu=3.95 loadgen_cpu=1.13
+[capacity] rust vcpus=1 rep=0
+    -> 39998 req/s p50=1573us cpu=0.99 loadgen_cpu=0.42
+[capacity] java vcpus=1 rep=0
+    -> 31146 req/s p50=1945us cpu=1.00 loadgen_cpu=0.33
+[capacity] python vcpus=4 rep=0
+    -> 5481 req/s p50=47103us cpu=3.99 loadgen_cpu=0.14
+[capacity] rust vcpus=4 rep=0
+    -> 68137 req/s p50=916us cpu=3.89 loadgen_cpu=1.50
+[capacity] python vcpus=4 rep=1
+    -> 5602 req/s p50=45919us cpu=4.00 loadgen_cpu=0.13
+[capacity] rust vcpus=1 rep=1
+    -> 40524 req/s p50=1548us cpu=1.00 loadgen_cpu=0.42
+[capacity] java vcpus=4 rep=1
+    -> 57957 req/s p50=1029us cpu=3.97 loadgen_cpu=1.11
+[capacity] python vcpus=1 rep=1
+    -> 2792 req/s p50=22591us cpu=1.00 loadgen_cpu=0.09
+[capacity] rust vcpus=4 rep=1
+    -> 71954 req/s p50=887us cpu=3.96 loadgen_cpu=1.54
+[capacity] java vcpus=1 rep=1
+    -> 32973 req/s p50=1878us cpu=1.00 loadgen_cpu=0.34
+[capacity] java vcpus=4 rep=2
+    -> 58983 req/s p50=1015us cpu=3.98 loadgen_cpu=1.13
+[capacity] python vcpus=4 rep=2
+    -> 5639 req/s p50=45759us cpu=4.00 loadgen_cpu=0.13
+[capacity] rust vcpus=1 rep=2
+    -> 40536 req/s p50=1561us cpu=1.00 loadgen_cpu=0.41
+[capacity] python vcpus=1 rep=2
+    -> 2833 req/s p50=22287us cpu=1.00 loadgen_cpu=0.09
+[capacity] java vcpus=1 rep=2
+    -> 31652 req/s p50=1916us cpu=1.00 loadgen_cpu=0.33
+[capacity] rust vcpus=4 rep=2
+    -> 72021 req/s p50=885us cpu=3.96 loadgen_cpu=1.51
+{
+  "1": {
+    "slowest_capacity": 2792.0,
+    "steady": 1680.0,
+    "burst_base": 700.0,
+    "fault": 1120.0
+  },
+  "4": {
+    "slowest_capacity": 5602.0,
+    "steady": 3360.0,
+    "burst_base": 1400.0,
+    "fault": 2240.0
+  }
+}
+== stage capacity finished in 399s
+[steady] rust vcpus=4 rate=3360 rep=0
+    -> ok=67200 p50=1164 p99=2127 max=3391us err=0+0 rss=9MB cpu=0.20
+[steady] java vcpus=1 rate=1680 rep=0
+    -> ok=33600 p50=1201 p99=2309 max=7871us err=0+0 rss=259MB cpu=0.12
+[steady] python vcpus=4 rate=3360 rep=0
+    -> ok=67200 p50=1815 p99=4061 max=12671us err=0+0 rss=794MB cpu=1.98
+[steady] python vcpus=1 rate=1680 rep=0
+    -> ok=33600 p50=1863 p99=4247 max=8839us err=0+0 rss=185MB cpu=0.60
+[steady] java vcpus=4 rate=3360 rep=0
+    -> ok=67200 p50=1167 p99=2133 max=4655us err=0+0 rss=282MB cpu=0.23
+[steady] rust vcpus=1 rate=1680 rep=0
+    -> ok=33600 p50=1184 p99=2205 max=3835us err=0+0 rss=9MB cpu=0.07
+[steady] python vcpus=4 rate=3360 rep=1
+    -> ok=67200 p50=1835 p99=4335 max=15879us err=0+0 rss=794MB cpu=1.93
+[steady] rust vcpus=1 rate=1680 rep=1
+    -> ok=33600 p50=1183 p99=2195 max=5175us err=0+0 rss=9MB cpu=0.07
+[steady] python vcpus=1 rate=1680 rep=1
+    -> ok=33600 p50=1836 p99=4187 max=16375us err=0+0 rss=184MB cpu=0.56
+[steady] rust vcpus=4 rate=3360 rep=1
+    -> ok=67200 p50=1169 p99=2133 max=4383us err=0+0 rss=10MB cpu=0.19
+[steady] java vcpus=4 rate=3360 rep=1
+    -> ok=67200 p50=1179 p99=2203 max=5751us err=0+0 rss=290MB cpu=0.24
+[steady] java vcpus=1 rate=1680 rep=1
+    -> ok=33600 p50=1226 p99=2321 max=6347us err=0+0 rss=265MB cpu=0.12
+[steady] java vcpus=4 rate=3360 rep=2
+    -> ok=67200 p50=1184 p99=2247 max=6199us err=0+0 rss=288MB cpu=0.17
+[steady] python vcpus=4 rate=3360 rep=2
+    -> ok=67200 p50=1818 p99=4135 max=17087us err=0+0 rss=794MB cpu=2.00
+[steady] rust vcpus=1 rate=1680 rep=2
+    -> ok=33600 p50=1191 p99=2157 max=4151us err=0+0 rss=9MB cpu=0.07
+[steady] rust vcpus=4 rate=3360 rep=2
+    -> ok=67200 p50=1164 p99=2127 max=3159us err=0+0 rss=10MB cpu=0.19
+[steady] java vcpus=1 rate=1680 rep=2
+    -> ok=33600 p50=1215 p99=2309 max=15175us err=0+0 rss=260MB cpu=0.12
+[steady] python vcpus=1 rate=1680 rep=2
+    -> ok=33600 p50=1754 p99=3707 max=9007us err=0+0 rss=184MB cpu=0.56
+[steady] java vcpus=4 rate=3360 rep=3
+    -> ok=67200 p50=1169 p99=2155 max=4935us err=0+0 rss=295MB cpu=0.23
+[steady] python vcpus=4 rate=3360 rep=3
+    -> ok=67200 p50=1903 p99=4579 max=17935us err=0+0 rss=794MB cpu=2.08
+[steady] python vcpus=1 rate=1680 rep=3
+    -> ok=33600 p50=1885 p99=4045 max=15223us err=0+0 rss=185MB cpu=0.60
+[steady] rust vcpus=4 rate=3360 rep=3
+    -> ok=67200 p50=1156 p99=2149 max=4239us err=0+0 rss=10MB cpu=0.19
+[steady] rust vcpus=1 rate=1680 rep=3
+    -> ok=33600 p50=1185 p99=2141 max=5179us err=0+0 rss=9MB cpu=0.07
+[steady] java vcpus=1 rate=1680 rep=3
+    -> ok=33600 p50=1206 p99=2381 max=8343us err=0+0 rss=256MB cpu=0.12
+[steady] rust vcpus=4 rate=3360 rep=4
+    -> ok=67200 p50=1146 p99=2101 max=3819us err=0+0 rss=10MB cpu=0.20
+[steady] python vcpus=1 rate=1680 rep=4
+    -> ok=33600 p50=1778 p99=3631 max=8879us err=0+0 rss=185MB cpu=0.54
+[steady] java vcpus=1 rate=1680 rep=4
+    -> ok=33600 p50=1187 p99=2289 max=8059us err=0+0 rss=258MB cpu=0.11
+[steady] java vcpus=4 rate=3360 rep=4
+    -> ok=67200 p50=1190 p99=2177 max=5207us err=0+0 rss=286MB cpu=0.18
+[steady] rust vcpus=1 rate=1680 rep=4
+    -> ok=33600 p50=1189 p99=2155 max=5147us err=0+0 rss=9MB cpu=0.07
+[steady] python vcpus=4 rate=3360 rep=4
+    -> ok=67200 p50=1805 p99=3987 max=13183us err=0+0 rss=793MB cpu=1.94
+== stage steady finished in 814s
+[burst] java vcpus=1 rate=700 rep=0
+    -> ok=46604 p50=1201 p99=3375 max=12719us err=0+0 rss=262MB cpu=0.10
+[burst] rust vcpus=4 rate=1400 rep=0
+    -> ok=99828 p50=1162 p99=2169 max=4299us err=0+0 rss=10MB cpu=0.14
+[burst] python vcpus=1 rate=700 rep=0
+    -> ok=46604 p50=19567 p99=328191 max=346367us err=0+0 rss=185MB cpu=0.36
+[burst] rust vcpus=1 rate=700 rep=0
+    -> ok=46604 p50=1162 p99=2135 max=4351us err=0+0 rss=9MB cpu=0.04
+[burst] java vcpus=4 rate=1400 rep=0
+    -> ok=99828 p50=1165 p99=2297 max=20799us err=0+0 rss=278MB cpu=0.20
+[burst] python vcpus=4 rate=1400 rep=0
+    -> ok=99828 p50=88895 p99=1124351 max=1331199us err=0+0 rss=794MB cpu=1.89
+[burst] rust vcpus=4 rate=1400 rep=1
+    -> ok=99817 p50=1145 p99=2123 max=4423us err=0+0 rss=10MB cpu=0.14
+[burst] java vcpus=1 rate=700 rep=1
+    -> ok=46563 p50=1238 p99=4079 max=32719us err=0+0 rss=262MB cpu=0.10
+[burst] python vcpus=4 rate=1400 rep=1
+    -> ok=99817 p50=27711 p99=286719 max=322303us err=0+0 rss=795MB cpu=1.58
+[burst] python vcpus=1 rate=700 rep=1
+    -> ok=46563 p50=22895 p99=332799 max=372735us err=0+0 rss=185MB cpu=0.37
+[burst] java vcpus=4 rate=1400 rep=1
+    -> ok=99817 p50=1182 p99=2269 max=23535us err=0+0 rss=287MB cpu=0.18
+[burst] rust vcpus=1 rate=700 rep=1
+    -> ok=46563 p50=1179 p99=2161 max=4759us err=0+0 rss=9MB cpu=0.04
+[burst] python vcpus=4 rate=1400 rep=2
+    -> ok=99820 p50=31151 p99=302847 max=327423us err=0+0 rss=794MB cpu=1.59
+[burst] rust vcpus=1 rate=700 rep=2
+    -> ok=46596 p50=1172 p99=2149 max=4531us err=0+0 rss=9MB cpu=0.04
+[burst] python vcpus=1 rate=700 rep=2
+    -> ok=46596 p50=18495 p99=304127 max=311295us err=0+0 rss=185MB cpu=0.36
+[burst] rust vcpus=4 rate=1400 rep=2
+    -> ok=99820 p50=1143 p99=2117 max=4591us err=0+0 rss=10MB cpu=0.14
+[burst] java vcpus=4 rate=1400 rep=2
+    -> ok=99820 p50=1192 p99=2219 max=5843us err=0+0 rss=284MB cpu=0.20
+[burst] java vcpus=1 rate=700 rep=2
+    -> ok=46596 p50=1231 p99=4275 max=20239us err=0+0 rss=260MB cpu=0.11
+[burst] java vcpus=4 rate=1400 rep=3
+    -> ok=99740 p50=1171 p99=2229 max=5923us err=0+0 rss=290MB cpu=0.20
+[burst] python vcpus=4 rate=1400 rep=3
+    -> ok=99740 p50=25631 p99=271103 max=291327us err=0+0 rss=794MB cpu=1.57
+[burst] rust vcpus=1 rate=700 rep=3
+    -> ok=46672 p50=1167 p99=2153 max=11119us err=0+0 rss=9MB cpu=0.04
+[burst] rust vcpus=4 rate=1400 rep=3
+    -> ok=99740 p50=1164 p99=2181 max=3605us err=0+0 rss=10MB cpu=0.14
+[burst] java vcpus=1 rate=700 rep=3
+    -> ok=46672 p50=1233 p99=3543 max=16943us err=0+0 rss=264MB cpu=0.10
+[burst] python vcpus=1 rate=700 rep=3
+    -> ok=46672 p50=19391 p99=310783 max=321535us err=0+0 rss=185MB cpu=0.36
+[burst] java vcpus=4 rate=1400 rep=4
+    -> ok=99818 p50=1173 p99=2265 max=7171us err=0+0 rss=278MB cpu=0.21
+[burst] python vcpus=4 rate=1400 rep=4
+    -> ok=99818 p50=21391 p99=271103 max=303615us err=0+0 rss=794MB cpu=1.57
+[burst] python vcpus=1 rate=700 rep=4
+    -> ok=46546 p50=15991 p99=316415 max=334079us err=0+0 rss=185MB cpu=0.36
+[burst] rust vcpus=4 rate=1400 rep=4
+    -> ok=99818 p50=1145 p99=2139 max=4383us err=0+0 rss=10MB cpu=0.14
+[burst] rust vcpus=1 rate=700 rep=4
+    -> ok=46546 p50=1165 p99=2143 max=4871us err=0+0 rss=9MB cpu=0.04
+[burst] java vcpus=1 rate=700 rep=4
+    -> ok=46546 p50=1215 p99=3431 max=11095us err=0+0 rss=264MB cpu=0.10
+== stage burst finished in 1166s
+[fault] rust vcpus=4 rate=2240 rep=0
+    -> ok=76117 p50=1173 p99=2149 max=3551us err=17+0 rss=10MB cpu=0.07
+[fault] java vcpus=4 rate=2240 rep=0
+    -> ok=75039 p50=1200 p99=2259 max=97663us err=1169+0 rss=280MB cpu=0.10
+[fault] python vcpus=4 rate=2240 rep=0
+    -> ok=74437 p50=1701 p99=1623039 max=1917951us err=1811+0 rss=794MB cpu=0.31
+[fault] python vcpus=4 rate=2240 rep=1
+    -> ok=74681 p50=1725 p99=3771 max=24687us err=1586+0 rss=793MB cpu=0.62
+[fault] java vcpus=4 rate=2240 rep=1
+    -> ok=75128 p50=1189 p99=2937 max=107199us err=1123+0 rss=286MB cpu=0.12
+[fault] rust vcpus=4 rate=2240 rep=1
+    -> ok=76164 p50=1176 p99=2143 max=7415us err=12+0 rss=10MB cpu=0.07
+[fault] python vcpus=4 rate=2240 rep=2
+    -> ok=73706 p50=1783 p99=3997 max=21471us err=2714+0 rss=793MB cpu=0.74
+[fault] rust vcpus=4 rate=2240 rep=2
+    -> ok=76257 p50=1149 p99=2157 max=8027us err=13+0 rss=10MB cpu=0.07
+[fault] java vcpus=4 rate=2240 rep=2
+    -> ok=74964 p50=1190 p99=6043 max=147199us err=1380+0 rss=289MB cpu=0.14
+== stage fault finished in 33244s

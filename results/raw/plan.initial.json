@@ -1,0 +1,28 @@
+{
+  "capacity_median_rps": {
+    "1": {
+      "rust": 40524.333333333336,
+      "python": 2792.0,
+      "java": 31651.933333333334
+    },
+    "4": {
+      "rust": 71954.06666666667,
+      "python": 5602.0,
+      "java": 57957.0
+    }
+  },
+  "rates": {
+    "1": {
+      "slowest_capacity": 2792.0,
+      "steady": 1680.0,
+      "burst_base": 700.0,
+      "fault": 1120.0
+    },
+    "4": {
+      "slowest_capacity": 5602.0,
+      "steady": 3360.0,
+      "burst_base": 1400.0,
+      "fault": 2240.0
+    }
+  }
+}

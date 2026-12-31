@@ -1,0 +1,15 @@
+[package]
+name = "rac-loadgen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Open-loop (coordinated-omission-safe) load generator and fleet replayer for the RAC services"
+
+[dependencies]
+tokio = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+clap.workspace = true
+hdrhistogram = "7"
+rand = "0.8"

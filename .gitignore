@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+rust/target/
+rust/burn/target/
+java_service/target/
+dashboard/node_modules/
+dashboard/dist/
+results/raw/*/*.server.log
+results/raw/*/*.restart.log
+data/features/
+.pytest_cache/

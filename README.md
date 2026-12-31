@@ -1,0 +1,106 @@
+# Predictive Failure Forecasting with a Rust-native Platform and a Svelte Console
+
+Research prototype for the PhD project *Design and Evaluation of a Rust-Native SaaS Platform for Real-Time Predictive Failure
+Forecasting of Industrial Equipment* (Bharath S, Alliance University; first RAC meeting, 14 October 2026).
+
+The repository turns the proposal into something that runs and can be measured:
+
+* a **fleet simulator** and four **forecasting baselines** with exported, verifiable models;
+* a **Rust service** (Tokio, Actix Web) that ingests telemetry over HTTP or MQTT, windows it per asset, computes features and serves failure risk and
+  remaining useful life, next to **equivalent Python and Java services**;
+* an **open-loop load generator** and a **benchmark harness** that run the three services under identical conditions, with statistical analysis;
+* a **Svelte operations console** (live fleet, benchmarks, models, architecture) and a Grafana/Prometheus/Cassandra/MQTT deployment;
+* a **Burn** (Rust) neural model, a **queueing model** of burst traffic and complete documentation.
+
+> **Data status.** Every forecasting and benchmark number in this repository comes from a *synthetic* run-to-failure fleet.
+> The adapters for NASA C-MAPSS are in place; no real dataset has been run yet. See [docs/DATASETS.md](docs/DATASETS.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+## Contents
+
+```
+ml/              synthetic fleet, window features, four baseline models, model export, golden traces, C-MAPSS adapter
+rust/            workspace: rac-core (features, trees), rac-server (Actix + MQTT), rac-loadgen, rac-broker
+rust/burn/       separate crate: Burn MLP trained and compared with the XGBoost trees
+python_service/  aiohttp + NumPy + XGBoost reference service
+java_service/    Vert.x + Jackson reference service (Maven)
+bench/           harness, experiment runner, conformance check, statistical analysis
+sim/             queueing model of the burst workload
+dashboard/       Svelte 5 + Vite + d3 console (also builds as a static GitHub Pages site)
+deploy/          Dockerfile, docker-compose, Prometheus, Grafana, Cassandra schema
+docs/            architecture, methodology, results, reproducibility, datasets, limitations, demo script, slide-to-artefact map
+presentation/    slide-ready figures and tables, slide outline, expected questions
+results/         raw runs, summaries, figures, model metrics
+```
+
+## Quick start
+
+Requirements: Python 3.12, Rust (stable), Node 22, a JRE 21 and Maven. Everything else is installed by `make setup`.
+
+```bash
+make setup                 # Python venv + dashboard dependencies
+make train                 # synthetic fleet, four baselines, model export, golden traces
+make build java dashboard  # Rust workspace, Java service, Svelte build
+make test conformance      # unit tests; Rust, Python and Java must compute the same function
+make demo                  # broker + service + simulator + dashboard on http://127.0.0.1:8080
+```
+
+Reproduce the evidence (about one hour of benchmarking; keep the machine otherwise idle):
+
+```bash
+make bench analyze
+python scripts/verify_repro.py     # data, models and analysis reproduce byte-for-byte
+```
+
+`make help` lists all targets. The build directories can be redirected with `CARGO_TARGET_DIR` and `VENV`.
+
+## Results at a glance
+
+Medians of five independent runs on the synthetic fleet, one laptop CPU (details and intervals in [docs/RESULTS.md](docs/RESULTS.md)).
+
+| 4 vCPU | Rust (Actix) | Java (Vert.x) | Python (aiohttp + XGBoost) |
+|---|---|---|---|
+| Saturation throughput (requests/s) | **68 137** | 57 399 | 5 481 |
+| Peak memory (MB) | **10** | 302 | 794 |
+| Steady-load p99 latency (ms) | 2.13 | 2.18 | 4.13 |
+| Burst p99 latency (ms) | 2.1 | 2.3 | 287 |
+| Longest outage after SIGKILL (s) | **0.01** | 0.60 | 0.93 |
+
+* Rust beats Python on every measured axis. Against Java it wins on capacity (1.19×), memory and restart time and ties on latency at the loads tested: the outcome on slide 20 is "depends on the workload".
+* All three services compute the same function (498 reference predictions, difference ≤ 2×10⁻⁷), so the comparison is about the stacks, not the models.
+* On the synthetic data logistic regression, random forest and XGBoost cannot be ranked (AUROC 0.981–0.987); a Burn MLP written in Rust reaches 0.984.
+* What the experiment does not show: real-data accuracy, Rust vs Java under overload, Cassandra or MQTT cost, cloud numbers. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+## Publishing the console (GitHub Pages)
+
+`.github/workflows/pages.yml` builds the dashboard as a static site (recorded replay and the benchmark, model and architecture tabs; no backend) and deploys it on every push to `main`.
+One-off setting: repository *Settings → Pages → Source: GitHub Actions*. GitHub Pages from a private repository needs a paid plan; otherwise the repository must be public.
+
+## How the pieces fit
+
+```
+simulator ──MQTT──► rac-broker ──► rac-server ──► /v1/* , /metrics ──► Svelte console
+ (rac-loadgen)     (or Mosquitto)   windows → 87 features → XGBoost trees (risk, RUL)   └─► Prometheus ─► Grafana
+```
+
+The same message trace, model export and load generator drive the Rust, Python and Java services in the benchmark; a golden-trace
+conformance test checks that they compute the same function before any measurement counts.
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Protocol and threats to validity: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | data path, wire format, API, model export, the three service implementations |
+| [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | hypotheses, workloads, controls, metrics, statistics, threats to validity |
+| [docs/RESULTS.md](docs/RESULTS.md) | measured results and what they do and do not show |
+| [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) | pinned environment, manifest, verification commands, how to reproduce a campaign |
+| [presentation/](presentation/README.md) | slide outline, figures, tables, questions to expect |
+| [docs/DATASETS.md](docs/DATASETS.md) | dataset strategy, synthetic generator, how to run C-MAPSS |
+| [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | component status, simplifications, next steps |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | twelve-minute demonstration plan and expected questions |
+| [docs/RAC_MAPPING.md](docs/RAC_MAPPING.md) | where each slide of the RAC-1 presentation lives in the repository |
+| [docs/LITERATURE_MATRIX.md](docs/LITERATURE_MATRIX.md) | working literature matrix (to be verified against full texts) |
+
+## Author
+
+Bharath S, supervisor Dr. A. Sai Charan, Alliance University, Bengaluru.

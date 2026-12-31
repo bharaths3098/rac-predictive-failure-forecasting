@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "RAC: Rust-native platform for real-time predictive failure forecasting (research prototype)"
+version: 0.1.0
+date-released: 2026-12-31
+type: software
+authors:
+  - family-names: "S"
+    given-names: "Bharath"
+    affiliation: "Alliance University, Bengaluru"
+abstract: >-
+  Simulator, forecasting baselines, equivalent Rust, Python and Java serving pipelines, an open-loop benchmark harness,
+  a Svelte operations console and deployment files for the PhD project on Rust-native predictive maintenance.
+keywords:
+  - predictive maintenance
+  - remaining useful life
+  - Rust
+  - Svelte
+  - benchmarking

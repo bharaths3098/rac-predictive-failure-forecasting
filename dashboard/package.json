@@ -1,0 +1,27 @@
+{
+  "name": "rac-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Svelte operations dashboard for the RAC predictive failure forecasting platform",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte": "^5.0.0",
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "d3-array": "^3.2.4",
+    "d3-axis": "^3.0.0",
+    "d3-scale": "^4.0.2",
+    "d3-selection": "^3.0.0",
+    "d3-shape": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
