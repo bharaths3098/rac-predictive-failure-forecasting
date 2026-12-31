@@ -64,6 +64,7 @@ pub(crate) struct AppState {
     demo: bool,
     metrics: Metrics,
     events: broadcast::Sender<String>,
+    updates: broadcast::Sender<String>,
     model_bytes: usize,
 }
 
@@ -107,6 +108,13 @@ pub(crate) fn process(state: &AppState, body: &[u8]) -> Result<Prediction, Strin
         Ok(pred) => {
             if state.demo && pred.ready {
                 record_demo(state, &pred);
+            }
+            if state.demo && state.updates.receiver_count() > 0 {
+                let ingest_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64() * 1000.0).unwrap_or(0.0);
+                let _ = state.updates.send(serde_json::json!({
+                    "asset": pred.asset, "cycle": pred.cycle, "ready": pred.ready, "risk": pred.risk,
+                    "rul": pred.rul, "alert": pred.alert, "ingest_ms": ingest_ms,
+                }).to_string());
             }
             state.metrics.ok(pred.alert, t0.elapsed());
             Ok(pred)
@@ -176,7 +184,7 @@ async fn model_info(state: web::Data<AppState>) -> HttpResponse {
         "classifier": {"trees": c.classifier.n_trees(), "nodes": c.classifier.n_nodes()},
         "rul": {"trees": c.rul.n_trees(), "nodes": c.rul.n_nodes()},
         "model_file_bytes": state.model_bytes,
-        "dataset": c.dataset, "runtime": "rust", "version": env!("CARGO_PKG_VERSION"),
+        "dataset": (!c.dataset.is_empty()).then(|| c.dataset.clone()), "runtime": "rust", "version": env!("CARGO_PKG_VERSION"),
     }))
 }
 
@@ -219,6 +227,34 @@ async fn events(state: web::Data<AppState>) -> HttpResponse {
         .streaming(stream)
 }
 
+/// Batched push of prediction updates (contract: stacks/CONTRACT.md).
+async fn stream(state: web::Data<AppState>) -> HttpResponse {
+    let rx = state.updates.subscribe();
+    let tick = actix_web::rt::time::interval(std::time::Duration::from_millis(100));
+    let s = futures_util::stream::unfold((rx, tick), |(mut rx, mut tick)| async move {
+        let mut batch: Vec<String> = Vec::new();
+        loop {
+            tokio::select! {
+                r = rx.recv() => match r {
+                    Ok(m) => batch.push(m),
+                    Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(_) => return None,
+                },
+                _ = tick.tick() => {
+                    if !batch.is_empty() { break; }
+                }
+            }
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64() * 1000.0).unwrap_or(0.0);
+        let body = format!("data: {{\"t\":{now},\"updates\":[{}]}}\n\n", batch.join(","));
+        Some((Ok::<_, actix_web::Error>(web::Bytes::from(body)), (rx, tick)))
+    });
+    HttpResponse::Ok()
+        .content_type("text/event-stream")
+        .insert_header(("Cache-Control", "no-cache"))
+        .streaming(s)
+}
+
 async fn reset(state: web::Data<AppState>) -> HttpResponse {
     for s in &state.shards {
         s.lock().clear();
@@ -239,6 +275,7 @@ async fn main() -> std::io::Result<()> {
         args.workers
     };
     let (tx, _) = broadcast::channel(1024);
+    let (utx, _) = broadcast::channel(8192);
     let state = web::Data::new(AppState {
         pipe,
         shards: (0..SHARDS).map(|_| Mutex::new(HashMap::new())).collect(),
@@ -246,6 +283,7 @@ async fn main() -> std::io::Result<()> {
         demo: args.demo,
         metrics: Metrics::new(),
         events: tx,
+        updates: utx,
         model_bytes: bytes.len(),
     });
 
@@ -288,6 +326,7 @@ async fn main() -> std::io::Result<()> {
             .route("/v1/assets/{id}/history", web::get().to(asset_history))
             .route("/v1/stats", web::get().to(stats_series))
             .route("/v1/events", web::get().to(events))
+            .route("/v1/stream", web::get().to(stream))
             .route("/v1/reset", web::post().to(reset));
         if let Some(r) = &results_dir {
             app = app.service(actix_files::Files::new("/results", r.clone()));

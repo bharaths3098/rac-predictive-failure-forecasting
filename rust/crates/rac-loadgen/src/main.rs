@@ -73,6 +73,9 @@ struct Args {
     label: String,
     #[arg(long)]
     out: Option<String>,
+    /// Wait until this Unix time (seconds) before the first message, so that several load generators start together
+    #[arg(long)]
+    start_at: Option<f64>,
     /// `http` (benchmark) or `mqtt` (demo: QoS 0 publish to rac/<asset>/telemetry; no latency is measured)
     #[arg(long, default_value = "http")]
     transport: String,
@@ -551,6 +554,12 @@ async fn main() {
     } else {
         None
     };
+    if let Some(t) = args.start_at {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+        if t > now {
+            tokio::time::sleep(Duration::from_secs_f64(t - now)).await;
+        }
+    }
     let sh = Arc::new(Shared {
         n_assets,
         mqtt,

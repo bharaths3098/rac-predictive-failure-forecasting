@@ -33,6 +33,14 @@ This file states plainly what the artefact does and does not establish.
 | Cloud deployment (AWS or Azure) | Dockerfile and compose file only; not deployed. |
 | Multi-tenancy, authentication, TLS | Not implemented. |
 
+## Stack and framework comparisons
+
+* The controlled stack measurements use headless Firefox only; heap and long-task figures exist only in the live Arena (Chromium-based browsers). All stacks share a 100 ms push-batching window, which floors "telemetry → screen".
+* The Svelte, React and Angular frontends are one small view (fleet cards and three charts) written idiomatically and not tuned; results do not carry over to large applications or to tuned code.
+* The Java ML algorithm is plain loops without vectorisation or a numerical library, so its training time says how costly naive code is, not what the JVM can do (DJL, Deeplearning4j or the Vector API were not evaluated).
+* The ML comparison uses one small network (19 585 parameters), CPU only, one thread. It says nothing about GPUs, larger models, convolutional or recurrent layers, or Burn's other backends. PyTorch and TensorFlow were installed as CPU wheels; TensorFlow runs in its own environment because 2.22 does not import with NumPy 2.6.
+* The live Arena runs five stacks and their five dashboards on one machine and is for demonstration, not for quotation.
+
 ## Known simplifications
 
 * One HTTP request per sample, no batching.

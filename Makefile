@@ -8,7 +8,7 @@ MVN ?= mvn
 export CARGO_TARGET_DIR
 export RAC_PYTHON := $(PY)
 
-.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo cmapss demo-cmapss clean
+.PHONY: help setup data train build java dashboard test conformance bench analyze sim demo cmapss demo-cmapss arena stacks stacks-bench mlcompare clean
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/' | column -t -s'-' ; true
 
@@ -59,6 +59,21 @@ cmapss: ## convert NASA C-MAPSS (SRC=path/to/CMAPSSData.zip), train on it, expor
 
 demo-cmapss: build dashboard ## real-time replay of C-MAPSS (1 reading per engine per second; CYCLE_SECONDS=0.2 to accelerate)
 	bash scripts/demo_cmapss.sh
+
+stacks: ## build the three frontends (Svelte, React, Angular) and the Java services
+	cd stacks && npm install --no-audit --no-fund && for a in svelte react angular; do (cd $$a && npm install --no-audit --no-fund && npm run build); done
+	cd java_service && $(MVN) -q -DskipTests package
+
+arena: build dashboard stacks ## live comparison of the five stacks on the same telemetry (LOAD=high for 2000 msg/s, REAL=1 for C-MAPSS)
+	bash scripts/arena.sh
+
+stacks-bench: ## controlled measurement of the five stacks (about 50 minutes; needs Firefox and geckodriver)
+	$(PY) stacks/static_metrics.py
+	taskset -c 1,5,2,6 $(PY) stacks/measure.py --reps 5
+	$(PY) stacks/analyze_stacks.py
+
+mlcompare: ## train the same network in Burn, PyTorch, TensorFlow, NumPy and Java (needs the TensorFlow venv, see docs/RESULTS_ML_COMPARE.md)
+	$(PY) ml_compare/run_all.py && $(PY) ml_compare/evaluate.py && $(PY) ml_compare/report.py
 
 clean:
 	rm -rf results/raw dashboard/dist

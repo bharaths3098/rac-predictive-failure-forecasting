@@ -1,0 +1,171 @@
+<script>
+  import { STACKS, METRICS } from './stacks.js';
+  import LineChart from '../lib/LineChart.svelte';
+  import { SERVICE, fmt } from '../lib/api.js';
+
+  let { data } = $props();
+  const q = new URLSearchParams(location.search);
+  const host = q.get('host') || location.hostname || '127.0.0.1';
+  const base = (s) => `http://${host}:${s.port}`;
+
+  let live = $state(Object.fromEntries(STACKS.map((s) => [s.id, { up: false, stats: [], fe: [], bundle: null }])));
+  let running = $state(true);
+  let layout = $state('grid');
+  let info = $state(null);
+  const MAXFE = 90;
+
+  async function pollBackends() {
+    for (const s of STACKS) {
+      try {
+        const st = await (await fetch(`${base(s)}/v1/stats`, { cache: 'no-store' })).json();
+        live[s.id].stats = st.slice(-30);
+        live[s.id].up = true;
+      } catch { live[s.id].up = false; }
+    }
+  }
+  function onMsg(ev) {
+    const m = ev.data;
+    if (!m || m.type !== 'rac-metrics' || !live[m.stack]) return;
+    live[m.stack].fe = [...live[m.stack].fe, m].slice(-MAXFE);
+  }
+  $effect(() => {
+    fetch('data/stack_static.json').then((r) => (r.ok ? r.json() : null)).then((j) => (info = j)).catch(() => {});
+    addEventListener('message', onMsg);
+    pollBackends();
+    const t = setInterval(() => running && pollBackends(), 1000);
+    return () => { removeEventListener('message', onMsg); clearInterval(t); };
+  });
+
+  const med = (a) => { const v = a.filter((x) => x != null && Number.isFinite(x)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  function value(id, key) {
+    const L = live[id];
+    const st = L.stats, last = st.at(-1), prev = st.at(-4) ?? st[0];
+    const fe = L.fe.slice(-8);
+    switch (key) {
+      case 'handler_p50': return last ? med(st.slice(-5).map((x) => x.p50_us)) / 1000 : null;
+      case 'handler_p99': return last ? med(st.slice(-5).map((x) => x.p99_us)) / 1000 : null;
+      case 'cpu': return last && prev && last.t > prev.t ? (last.cpu_s - prev.cpu_s) / (last.t - prev.t) : null;
+      case 'rss': return last ? last.rss_mb : null;
+      case 'e2e': return med(fe.map((x) => x.e2e_ms));
+      case 'render': return med(fe.map((x) => x.render_ms));
+      case 'heap': return med(fe.map((x) => x.heap_mb));
+      case 'fps': { const f = med(fe.map((x) => x.fps)); return f ? f : null; } // 0 means the frame is not visible
+      case 'long': return fe.length ? fe.reduce((s, x) => s + (x.long_tasks ?? 0), 0) / fe.length : null;
+    }
+  }
+  const best = (key, lower) => {
+    const vals = STACKS.map((s) => [s.id, value(s.id, key)]).filter(([, v]) => v != null);
+    if (vals.length < 2) return null;
+    return vals.reduce((a, b) => ((lower ? b[1] < a[1] : b[1] > a[1]) ? b : a))[0];
+  };
+  const fmtv = (v, unit) => (v == null ? '–' : unit === 'cores' ? v.toFixed(2) : unit === 'MB' || unit === 'fps' ? v.toFixed(0) : v.toFixed(unit === '/s' ? 1 : 2));
+  const series = (key) => STACKS.map((s) => ({ name: s.label, color: s.color, y: live[s.id].fe.map((m) => m[key]), x: live[s.id].fe.map((_, i) => i) }));
+  const up = $derived(STACKS.filter((s) => live[s.id].up).length);
+</script>
+
+<div class="grid" style="gap:16px">
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+      <div>
+        <h2>Stack Arena — five full stacks, the same live data</h2>
+        <p class="muted" style="margin:4px 0 0;max-width:900px">
+          Every stack (a backend that predicts failures plus a browser dashboard) receives the <b>same telemetry at the same moment</b>.
+          Each dashboard below is the real application of that stack, and each one reports how long it took to show the data.
+          {up}/5 stacks are running.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick={() => (running = !running)}>{running ? 'Pause readings' : 'Resume readings'}</button>
+        <button class="btn" onclick={() => (layout = layout === 'grid' ? 'table' : 'grid')}>{layout === 'grid' ? 'Hide dashboards' : 'Show dashboards'}</button>
+      </div>
+    </div>
+    {#if up === 0}
+      <p style="margin-top:12px"><b style="color:var(--warn)">No stack is running.</b> Start them with <span class="mono">make arena</span> (it launches all five stacks and the data feeders), then reload this page.</p>
+    {/if}
+  </section>
+
+  <section class="panel scroll-x">
+    <h3>Live scoreboard</h3>
+    <p class="muted">Medians of the last few seconds; the best value in each row is highlighted. Hover a metric name to see what it means.</p>
+    <table>
+      <thead><tr><th>Metric</th>{#each STACKS as s}<th style={`color:${s.color}`}>{s.label}</th>{/each}</tr></thead>
+      <tbody>
+        {#each ['backend', 'frontend'] as side}
+          <tr><td colspan="6" class="muted" style="text-align:left;text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding-top:12px">{side === 'backend' ? 'Backend — the prediction service' : 'Frontend — the browser dashboard'}</td></tr>
+          {#each METRICS.filter((m) => m.side === side) as m}
+            {@const b = best(m.key, m.lower)}
+            <tr>
+              <td title={m.what + ' ' + m.why} style="cursor:help">{m.label} <span class="muted">{m.unit}</span></td>
+              {#each STACKS as s}
+                <td class="mono" style={b === s.id ? 'color:var(--ok);font-weight:700' : ''}>{fmtv(value(s.id, m.key), m.unit)}</td>
+              {/each}
+            </tr>
+          {/each}
+        {/each}
+        {#if info}
+          <tr><td colspan="6" class="muted" style="text-align:left;text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding-top:12px">Static — measured at build time</td></tr>
+          <tr><td title="Size of the JavaScript the browser must download, compressed.">Frontend JavaScript <span class="muted">kB gzip</span></td>{#each STACKS as s}<td class="mono">{info.frontends?.[s.id.split('-')[1]]?.js_gzip_kb?.toFixed(1) ?? '–'}</td>{/each}</tr>
+        {/if}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="grid two">
+    <section class="panel">
+      <h3>Telemetry → screen over time</h3>
+      <p class="muted">Lower is better. Each point is one second.</p>
+      <LineChart series={series('e2e_ms')} yMin={0} yLabel="ms" xLabel="seconds" height={230} />
+    </section>
+    <section class="panel">
+      <h3>Frontend render time over time</h3>
+      <p class="muted">Time the framework needs to apply a batch of updates.</p>
+      <LineChart series={series('render_ms')} yMin={0} yLabel="ms" xLabel="seconds" height={230} />
+    </section>
+  </div>
+
+  {#if layout === 'grid'}
+    <section class="panel">
+      <h3>The five dashboards, side by side</h3>
+      <div class="frames">
+        {#each STACKS as s}
+          <div class="frame">
+            <div class="ft" style={`border-color:${s.color}`}><b style={`color:${s.color}`}>{s.label}</b><span class="muted">{s.backend} · {s.frontend}</span></div>
+            <iframe title={s.label} src={`${base(s)}/?metrics=1&stack=${s.id}`} loading="eager"></iframe>
+          </div>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  <section class="panel">
+    <h3>How to read the Arena</h3>
+    <div class="grid two" style="margin-top:8px">
+      <div>
+        <p><b>What is being compared.</b> A stack is the backend that ingests telemetry and predicts failure, plus the web dashboard that shows it. The proposal compares the <b>Rust + Svelte</b> stack with the conventional
+        <b>Python/Java + React/Angular</b> stacks. Each backend runs the same trained model; each dashboard shows the same fleet.</p>
+        <p><b>Why the numbers differ.</b> The backend rows reflect the language runtime: Rust has no garbage collector and no interpreter, the JVM warms up and collects garbage, CPython executes one bytecode thread at a time.
+        The frontend rows reflect the framework: Svelte compiles the update into direct DOM writes, React re-evaluates components and diffs a virtual tree, Angular runs change detection over the component tree.</p>
+      </div>
+      <div>
+        <p><b>How fair is this?</b> The live Arena runs everything on one machine in one browser, so the five stacks compete for the same CPU and the page that hosts the Arena also costs CPU. It is built to be seen, not to be quoted.
+        The controlled readings (one stack at a time, pinned CPUs, five repetitions, confidence intervals) are in <b>Stack results</b>.</p>
+        <p><b>What to watch for.</b> A stack that falls behind shows a rising "telemetry → screen" line. If the backend is the slow part, its handler p99 rises first; if the framework is, the render time rises while the backend stays flat.</p>
+      </div>
+    </div>
+    <h4 style="margin-top:12px">Glossary</h4>
+    <div class="grid three">
+      {#each METRICS as m}<div class="gl"><b>{m.label}</b><div class="muted">{m.what}</div><div>{m.why}</div></div>{/each}
+    </div>
+  </section>
+</div>
+
+<style>
+  .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 8px; gap: 10px; }
+  .gl { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+  .frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; margin-top: 8px; }
+  .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+  .ft { display: flex; justify-content: space-between; padding: 6px 10px; border-bottom: 2px solid; font-size: 12px; }
+  iframe { width: 100%; height: 520px; border: 0; display: block; }
+</style>

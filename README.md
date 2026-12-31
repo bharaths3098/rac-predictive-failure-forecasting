@@ -10,7 +10,9 @@ The repository turns the proposal into something that runs and can be measured:
   remaining useful life, next to **equivalent Python and Java services**;
 * an **open-loop load generator** and a **benchmark harness** that run the three services under identical conditions, with statistical analysis;
 * a **Svelte operations console** (live fleet, benchmarks, models, architecture) and a Grafana/Prometheus/Cassandra/MQTT deployment;
-* a **Burn** (Rust) neural model, a **queueing model** of burst traffic and complete documentation.
+* a **Burn** (Rust) neural model, a **queueing model** of burst traffic and complete documentation;
+* **five full stacks** (Rust + Svelte, Python + React, Python + Angular, Java + React, Java + Angular) compared **live** in the console's *Stack Arena* and under controlled conditions;
+* a **machine-learning framework comparison**: the same network trained with Burn, PyTorch, TensorFlow and algorithms written from scratch in NumPy and in Java.
 
 **Live console (static, recorded replay and results):** https://bharaths3098.github.io/rac-predictive-failure-forecasting/
 
@@ -27,6 +29,8 @@ python_service/  aiohttp + NumPy + XGBoost reference service
 java_service/    Vert.x + Jackson reference service (Maven)
 bench/           harness, experiment runner, conformance check, statistical analysis
 sim/             queueing model of the burst workload
+stacks/          the five stacks: Svelte, React and Angular Live frontends, shared contract and metrics, measurement harness
+ml_compare/      Burn / PyTorch / TensorFlow / NumPy / Java training comparison (protocol, trainers, evaluator)
 dashboard/       Svelte 5 + Vite + d3 console (also builds as a static GitHub Pages site)
 deploy/          Dockerfile, docker-compose, Prometheus, Grafana, Cassandra schema
 docs/            architecture, methodology, results, reproducibility, datasets, limitations, demo script, slide-to-artefact map
@@ -46,6 +50,9 @@ make test conformance      # unit tests; Rust, Python and Java must compute the 
 make demo                  # broker + service + simulator + dashboard on http://127.0.0.1:8080
 make cmapss SRC=~/Downloads/CMAPSSData.zip   # train on real NASA C-MAPSS (after downloading it)
 make demo-cmapss           # replay the real engines in real time
+make arena                 # live comparison of the five stacks (LOAD=high for 2 000 messages/s)
+make stacks-bench          # controlled measurement of the five stacks
+make mlcompare             # Burn vs PyTorch vs TensorFlow vs NumPy vs Java
 ```
 
 Reproduce the evidence (about one hour of benchmarking; keep the machine otherwise idle):
@@ -73,6 +80,8 @@ Medians of five independent runs on the synthetic fleet, one laptop CPU (details
 * All three services compute the same function (498 reference predictions, difference ≤ 2×10⁻⁷), so the comparison is about the stacks, not the models.
 * On the synthetic data logistic regression, random forest and XGBoost cannot be ranked (AUROC 0.981–0.987); a Burn MLP written in Rust reaches 0.984.
 * On real NASA C-MAPSS FD001 the models reach AUROC 0.996–0.998 and XGBoost predicts remaining life with a last-window RMSE of 13.65 cycles; on the FD003 engines (a second fault mode) XGBoost keeps AUROC 0.995 while logistic regression falls to 0.428.
+* Five full stacks (Rust + Svelte, Python/Java + React/Angular) measured end to end: operator-visible latency is the same for all (49–56 ms, mostly the shared 100 ms batching); Rust's backend has up to 11× lower tail latency than Python and 5× lower than Java at light load (not significantly different from Java at heavy load) and 15–21× less memory; Svelte ships 32 kB of JavaScript against 56 kB (Angular) and 83 kB (React), but Angular renders fastest. See [docs/STACKS.md](docs/STACKS.md).
+* The same neural network trained with Burn, PyTorch, TensorFlow, NumPy and Java gives identical accuracy; Burn matches PyTorch's training time on one thread at one eighth of its memory. See [docs/ML_COMPARE.md](docs/ML_COMPARE.md).
 * What the experiment does not show: systems results with the real-data model, Rust vs Java under overload, Cassandra or MQTT cost, cloud numbers. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Publishing the console (GitHub Pages)
@@ -100,6 +109,9 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Protocol and threats to v
 | [docs/RESULTS.md](docs/RESULTS.md) | measured results and what they do and do not show |
 | [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) | pinned environment, manifest, verification commands, how to reproduce a campaign |
 | [presentation/](presentation/README.md) | slide outline, figures, tables, questions to expect |
+| [docs/STACKS.md](docs/STACKS.md) | the five stacks, the shared contract, metrics, fairness, threats |
+| [docs/RESULTS_STACKS.md](docs/RESULTS_STACKS.md) | controlled stack measurements (generated) |
+| [docs/ML_COMPARE.md](docs/ML_COMPARE.md) | ML framework comparison: protocol, results, interpretation |
 | [docs/DATASETS.md](docs/DATASETS.md) | dataset strategy, synthetic generator, how to run C-MAPSS |
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | component status, simplifications, next steps |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | twelve-minute demonstration plan and expected questions |

@@ -1,0 +1,19 @@
+:root { --bg:#0d1117; --panel:#151b23; --panel2:#1b2330; --text:#e6edf3; --muted:#8b97a7; --line:#29313d; --accent:#ff7a3d; --ok:#3fb950; --warn:#e3a008; --crit:#f85149; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, sans-serif; }
+.wrap { padding: 12px 14px; display: grid; gap: 12px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.head h1 { margin: 0; font-size: 15px; } .muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.tile .l { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); } .tile .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); gap: 12px; align-items: start; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.card { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--ok)); border-radius: 8px; padding: 7px 9px; color: inherit; font: inherit; cursor: pointer; display: grid; gap: 4px; }
+.card.sel { outline: 2px solid var(--accent); }
+.card .row { display: flex; justify-content: space-between; align-items: center; }
+.pill { padding: 0 7px; border-radius: 9px; font-size: 10px; font-weight: 600; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+.bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--c); }
+.mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; }
+.feed { max-height: 150px; overflow: auto; display: grid; gap: 4px; font-size: 12px; } .feed .r { display: flex; gap: 8px; padding: 2px 6px; background: var(--panel2); border-radius: 4px; }
+svg text { fill: var(--muted); font-size: 10px; } .grid line { stroke: var(--line); }

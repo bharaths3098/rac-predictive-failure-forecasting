@@ -1,0 +1,68 @@
+rust-svelte     high r0  e2e    56.2 ms  render   3.52 ms  fps   60  browser 0.62 cores  | backend p99   0.11 ms cpu 0.15 rss 13 MB | fcp 176 ms
+java-react      low  r0  e2e    55.0 ms  render   1.12 ms  fps   60  browser 0.13 cores  | backend p99   0.50 ms cpu 0.07 rss 147 MB | fcp 100 ms
+python-angular  low  r0  e2e    55.8 ms  render   0.46 ms  fps   60  browser 0.19 cores  | backend p99   0.91 ms cpu 0.09 rss 185 MB | fcp 64 ms
+java-react      high r0  e2e    52.2 ms  render   1.82 ms  fps   60  browser 0.45 cores  | backend p99   0.10 ms cpu 0.17 rss 270 MB | fcp 81 ms
+python-react    low  r0  e2e    57.3 ms  render   1.14 ms  fps   60  browser 0.14 cores  | backend p99   0.94 ms cpu 0.06 rss 185 MB | fcp 57 ms
+python-react    high r0  e2e    77.4 ms  render   2.72 ms  fps   60  browser 0.49 cores  | backend p99   0.72 ms cpu 0.99 rss 197 MB | fcp 77 ms
+rust-svelte     low  r0  e2e    58.0 ms  render   1.00 ms  fps   60  browser 0.13 cores  | backend p99   0.11 ms cpu 0.01 rss 9 MB | fcp 58 ms
+java-angular    low  r0  e2e    50.9 ms  render   0.48 ms  fps   60  browser 0.13 cores  | backend p99   0.62 ms cpu 0.07 rss 153 MB | fcp 72 ms
+python-angular  high r0  e2e    74.6 ms  render   1.58 ms  fps   60  browser 0.43 cores  | backend p99   0.67 ms cpu 1.01 rss 197 MB | fcp 66 ms
+java-angular    high r0  e2e    51.9 ms  render   1.82 ms  fps   60  browser 0.61 cores  | backend p99   0.15 ms cpu 0.23 rss 275 MB | fcp 89 ms
+java-angular    high r1  e2e    48.4 ms  render   1.18 ms  fps   60  browser 0.38 cores  | backend p99   0.10 ms cpu 0.17 rss 269 MB | fcp 362 ms
+python-react    high r1  e2e    64.2 ms  render   2.44 ms  fps   60  browser 0.48 cores  | backend p99   0.62 ms cpu 0.97 rss 197 MB | fcp 73 ms
+rust-svelte     low  r1  e2e    63.0 ms  render   0.88 ms  fps   60  browser 0.12 cores  | backend p99   0.11 ms cpu 0.01 rss 9 MB | fcp 50 ms
+python-react    low  r1  e2e    57.0 ms  render   1.00 ms  fps   60  browser 0.13 cores  | backend p99   0.72 ms cpu 0.06 rss 185 MB | fcp 62 ms
+python-angular  low  r1  e2e    55.4 ms  render   0.44 ms  fps   60  browser 0.11 cores  | backend p99   0.57 ms cpu 0.05 rss 185 MB | fcp 51 ms
+rust-svelte     high r1  e2e    60.2 ms  render   1.90 ms  fps   60  browser 0.33 cores  | backend p99   0.06 ms cpu 0.12 rss 13 MB | fcp 0 ms
+python-angular  high r1  e2e    55.6 ms  render   1.10 ms  fps   60  browser 0.38 cores  | backend p99   0.53 ms cpu 0.83 rss 197 MB | fcp 56 ms
+java-angular    low  r1  e2e    56.7 ms  render   0.42 ms  fps   60  browser 0.11 cores  | backend p99   0.29 ms cpu 0.06 rss 157 MB | fcp 62 ms
+java-react      high r1  e2e    59.2 ms  render   1.52 ms  fps   60  browser 0.36 cores  | backend p99   0.08 ms cpu 0.13 rss 272 MB | fcp 0 ms
+java-react      low  r1  e2e    54.4 ms  render   0.98 ms  fps   60  browser 0.11 cores  | backend p99   0.35 ms cpu 0.06 rss 153 MB | fcp 68 ms
+python-react    low  r2  e2e    55.0 ms  render   0.98 ms  fps   60  browser 0.11 cores  | backend p99   0.60 ms cpu 0.05 rss 185 MB | fcp 51 ms
+python-angular  low  r2  e2e    54.2 ms  render   0.46 ms  fps   60  browser 0.11 cores  | backend p99   0.62 ms cpu 0.05 rss 185 MB | fcp 52 ms
+python-angular  high r2  e2e    54.0 ms  render   1.04 ms  fps   60  browser 0.37 cores  | backend p99   0.51 ms cpu 0.81 rss 198 MB | fcp 56 ms
+java-react      high r2  e2e    53.5 ms  render   1.64 ms  fps   60  browser 0.37 cores  | backend p99   0.09 ms cpu 0.14 rss 271 MB | fcp 70 ms
+rust-svelte     low  r2  e2e    50.6 ms  render   0.88 ms  fps   60  browser 0.11 cores  | backend p99   0.06 ms cpu 0.01 rss 9 MB | fcp 41 ms
+rust-svelte     high r2  e2e    47.9 ms  render   1.84 ms  fps   60  browser 0.32 cores  | backend p99   0.06 ms cpu 0.11 rss 13 MB | fcp 0 ms
+python-react    high r2  e2e    56.3 ms  render   1.92 ms  fps   60  browser 0.45 cores  | backend p99   0.52 ms cpu 0.85 rss 198 MB | fcp 51 ms
+java-react      low  r2  e2e    62.8 ms  render   0.96 ms  fps   60  browser 0.12 cores  | backend p99   0.30 ms cpu 0.07 rss 154 MB | fcp 60 ms
+java-angular    high r2  e2e    58.9 ms  render   0.88 ms  fps   60  browser 0.31 cores  | backend p99   0.07 ms cpu 0.12 rss 271 MB | fcp 76 ms
+java-angular    low  r2  e2e    48.9 ms  render   0.40 ms  fps   60  browser 0.11 cores  | backend p99   0.28 ms cpu 0.06 rss 151 MB | fcp 59 ms
+java-react      low  r3  e2e    53.6 ms  render   0.94 ms  fps   60  browser 0.12 cores  | backend p99   0.33 ms cpu 0.06 rss 152 MB | fcp 55 ms
+rust-svelte     high r3  e2e    56.0 ms  render   1.88 ms  fps   60  browser 0.33 cores  | backend p99   0.06 ms cpu 0.11 rss 13 MB | fcp 0 ms
+java-react      high r3  e2e    53.0 ms  render   1.62 ms  fps   60  browser 0.37 cores  | backend p99   0.08 ms cpu 0.14 rss 273 MB | fcp 68 ms
+python-react    low  r3  e2e    54.0 ms  render   0.98 ms  fps   60  browser 0.12 cores  | backend p99   0.66 ms cpu 0.05 rss 185 MB | fcp 50 ms
+python-angular  high r3  e2e    54.5 ms  render   1.08 ms  fps   60  browser 0.38 cores  | backend p99   0.49 ms cpu 0.81 rss 198 MB | fcp 48 ms
+python-angular  low  r3  e2e    55.2 ms  render   0.42 ms  fps   60  browser 0.11 cores  | backend p99   0.67 ms cpu 0.05 rss 185 MB | fcp 48 ms
+java-angular    high r3  e2e    51.7 ms  render   0.86 ms  fps   60  browser 0.31 cores  | backend p99   0.07 ms cpu 0.12 rss 272 MB | fcp 84 ms
+java-angular    low  r3  e2e    44.4 ms  render   0.40 ms  fps   60  browser 0.10 cores  | backend p99   0.32 ms cpu 0.06 rss 149 MB | fcp 58 ms
+python-react    high r3  e2e    55.6 ms  render   1.94 ms  fps   60  browser 0.44 cores  | backend p99   0.51 ms cpu 0.83 rss 198 MB | fcp 52 ms
+rust-svelte     low  r3  e2e    54.3 ms  render   0.84 ms  fps   60  browser 0.10 cores  | backend p99   0.06 ms cpu 0.01 rss 9 MB | fcp 0 ms
+java-react      high r4  e2e    58.2 ms  render   1.60 ms  fps   60  browser 0.37 cores  | backend p99   0.07 ms cpu 0.12 rss 267 MB | fcp 69 ms
+python-angular  high r4  e2e    55.3 ms  render   1.08 ms  fps   60  browser 0.39 cores  | backend p99   0.51 ms cpu 0.83 rss 197 MB | fcp 51 ms
+java-angular    high r4  e2e    55.5 ms  render   0.88 ms  fps   60  browser 0.32 cores  | backend p99   0.07 ms cpu 0.14 rss 271 MB | fcp 86 ms
+rust-svelte     high r4  e2e    51.7 ms  render   1.80 ms  fps   60  browser 0.34 cores  | backend p99   0.05 ms cpu 0.11 rss 13 MB | fcp 0 ms
+rust-svelte     low  r4  e2e    55.6 ms  render   0.86 ms  fps   60  browser 0.10 cores  | backend p99   0.06 ms cpu 0.01 rss 9 MB | fcp 50 ms
+java-angular    low  r4  e2e    48.7 ms  render   0.42 ms  fps   60  browser 0.10 cores  | backend p99   0.34 ms cpu 0.06 rss 151 MB | fcp 59 ms
+python-angular  low  r4  e2e    54.4 ms  render   0.40 ms  fps   60  browser 0.10 cores  | backend p99   0.65 ms cpu 0.05 rss 185 MB | fcp 46 ms
+java-react      low  r4  e2e    58.7 ms  render   1.00 ms  fps   60  browser 0.11 cores  | backend p99   0.31 ms cpu 0.06 rss 155 MB | fcp 57 ms
+python-react    high r4  e2e    55.7 ms  render   1.90 ms  fps   60  browser 0.44 cores  | backend p99   0.51 ms cpu 0.79 rss 197 MB | fcp 52 ms
+python-react    low  r4  e2e    55.9 ms  render   1.00 ms  fps   60  browser 0.11 cores  | backend p99   0.72 ms cpu 0.05 rss 185 MB | fcp 63 ms
+Error terminating service process.
+Traceback (most recent call last):
+  File "/home/bharath/.cache/rac-venv/lib/python3.12/site-packages/selenium/webdriver/common/service.py", line 189, in _terminate_process
+    self.process.terminate()
+  File "/usr/lib/python3.12/subprocess.py", line 2211, in terminate
+    self.send_signal(signal.SIGTERM)
+  File "/usr/lib/python3.12/subprocess.py", line 2203, in send_signal
+    os.kill(self.pid, sig)
+PermissionError: [Errno 13] Permission denied
+Error terminating service process.
+Traceback (most recent call last):
+  File "/home/bharath/.cache/rac-venv/lib/python3.12/site-packages/selenium/webdriver/common/service.py", line 189, in _terminate_process
+    self.process.terminate()
+  File "/usr/lib/python3.12/subprocess.py", line 2211, in terminate
+    self.send_signal(signal.SIGTERM)
+  File "/usr/lib/python3.12/subprocess.py", line 2203, in send_signal
+    os.kill(self.pid, sig)
+PermissionError: [Errno 13] Permission denied

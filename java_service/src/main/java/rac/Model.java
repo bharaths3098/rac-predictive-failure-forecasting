@@ -35,6 +35,8 @@ public class Model {
         }
     }
 
+    public Boolean synthetic;
+    public String dataset;
     public int window;
     public int n_sensors;
     public int n_ops;

@@ -29,6 +29,7 @@ ORDER = [
     ("bench_burst_timeline_c1.png", "10c_burst_timeline_1vcpu.png"),
     ("bench_fault_timeline.png", "11_fault_restart_timeline.png"),
     ("queue_model.png", "12_queueing_model.png"),
+    ("mlcompare_overview.png", "13_ml_framework_comparison.png"),
 ]
 
 

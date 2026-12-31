@@ -3,10 +3,16 @@
   import Benchmarks from './tabs/Benchmarks.svelte';
   import Models from './tabs/Models.svelte';
   import Architecture from './tabs/Architecture.svelte';
+  import Arena from './arena/Arena.svelte';
+  import StackResults from './arena/StackResults.svelte';
+  import MlCompare from './arena/MlCompare.svelte';
 
   const tabs = [
     ['live', 'Live fleet'],
-    ['bench', 'Benchmarks'],
+    ['arena', 'Stack Arena'],
+    ['stacks', 'Stack results'],
+    ['ml', 'ML frameworks'],
+    ['bench', 'Service benchmarks'],
     ['models', 'Models'],
     ['arch', 'System & evidence'],
   ];
@@ -24,7 +30,7 @@
     // deep links such as #models or #bench (useful when presenting) switch tabs without a reload
     const onHash = () => {
       const h = location.hash.slice(1);
-      if (['live', 'bench', 'models', 'arch'].includes(h)) tab = h;
+      if (['live', 'arena', 'stacks', 'ml', 'bench', 'models', 'arch'].includes(h)) tab = h;
     };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
@@ -54,6 +60,9 @@
 
 <main>
   {#if tab === 'live'}<Live />
+  {:else if tab === 'arena'}<Arena {data} />
+  {:else if tab === 'stacks'}<StackResults {data} />
+  {:else if tab === 'ml'}<MlCompare {data} />
   {:else if tab === 'bench'}<Benchmarks {data} />
   {:else if tab === 'models'}<Models {data} />
   {:else}<Architecture {data} />{/if}

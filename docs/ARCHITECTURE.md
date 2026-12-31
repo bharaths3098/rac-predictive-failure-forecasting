@@ -61,6 +61,8 @@ affect the asset state.
 Rust service does exactly the work that the Python and Java services do (parse, window, features, two
 inferences, serialise).
 
+`--demo` is also available in the Python and Java services (same API, `/v1/stream` batched push with server timestamps, `/v1/stats` with CPU time) and every service can serve its own frontend with `--static-dir`; the contract is in [`stacks/CONTRACT.md`](../stacks/CONTRACT.md) and the comparison in [STACKS.md](STACKS.md).
+
 ## 4. Model export format
 
 `ml/train.py` writes `models/export.json`. Both classifier and regressor use the same schema:

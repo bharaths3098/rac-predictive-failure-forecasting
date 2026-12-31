@@ -12,6 +12,9 @@
 | Do the real-data results beat the literature? | Not compared: published C-MAPSS numbers have not been verified against their sources here. Last-window RMSE of XGBoost is 13.65 cycles, NASA score 271 (FD001 test, 100 engines). | `docs/RESULTS.md` §10 |
 | Why does logistic regression fail on FD003? | Not diagnosed. It is 0.998 AUROC on FD001 and 0.428 on FD003, while the tree models transfer. | `docs/RESULTS.md` §10 |
 | How many runs? Is it significant? | Five independent service starts per cell; Mann–Whitney with Holm within the two baseline comparisons of each metric (smallest attainable p 0.016). Effect sizes and ratio intervals are reported; ten runs recommended. | `docs/METHODOLOGY.md` §5 |
+| Which full stack is best? | It depends on the criterion. Rust + Svelte has the smallest backend footprint and the smallest download; the operator sees the same latency on every stack; Angular has the shortest render time in this test. | `docs/STACKS.md` |
+| Is Burn as good as PyTorch and TensorFlow? | For this small network on one CPU thread: same accuracy, equal training time, lowest memory and single-row latency; slower on large batches. GPUs, larger and convolutional or recurrent models were not tested. | `docs/ML_COMPARE.md` |
+| Is the Arena a fair benchmark? | No, it is a demonstration: five stacks and their dashboards share one CPU. The controlled results run one stack at a time on pinned CPUs. | `docs/STACKS.md` |
 | Can I reproduce it? | Data, models and analysis reproduce byte-for-byte (`scripts/verify_repro.py`); a fresh campaign is checked by ratios (`bench/check_reproduction.py`). | `docs/REPRODUCIBILITY.md` |
 | Was anything discarded? | A first campaign (idle-connection timeout artefact) and one fault run that overlapped a laptop suspend; both archived and documented. | `docs/RESULTS.md` §9 |
 | Is this deployable on AWS or Azure? | A Dockerfile and compose file exist but were not run or deployed. | `docs/LIMITATIONS.md` |

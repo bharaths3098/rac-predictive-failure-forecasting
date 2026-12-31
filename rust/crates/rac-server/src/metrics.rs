@@ -18,6 +18,7 @@ pub struct Sample {
     pub p50_us: f64,
     pub p99_us: f64,
     pub rss_mb: f64,
+    pub cpu_s: f64,
     pub assets: usize,
 }
 
@@ -54,6 +55,18 @@ pub fn rss_mb() -> f64 {
             })
         })
         .map(|kb| kb / 1024.0)
+        .unwrap_or(0.0)
+}
+
+/// CPU time (user + system) of this process in seconds.
+pub fn cpu_seconds() -> f64 {
+    std::fs::read_to_string("/proc/self/stat")
+        .ok()
+        .and_then(|s| {
+            let rest = &s[s.rfind(')')? + 2..];
+            let f: Vec<&str> = rest.split_whitespace().collect();
+            Some((f.get(11)?.parse::<f64>().ok()? + f.get(12)?.parse::<f64>().ok()?) / 100.0)
+        })
         .unwrap_or(0.0)
 }
 
@@ -119,6 +132,7 @@ impl Metrics {
             p50_us: quantile(&delta, 0.50),
             p99_us: quantile(&delta, 0.99),
             rss_mb: rss_mb(),
+            cpu_s: cpu_seconds(),
             assets,
         };
         *last = (snap, ok, bad);

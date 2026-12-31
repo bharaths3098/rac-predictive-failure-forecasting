@@ -13,3 +13,16 @@ data/features/
 data/cmapss_fd001/
 runs/cmapss_fd001/data/
 runs/cmapss_fd001/results/test_predictions.csv
+ml_compare/work/
+ml_compare/out/
+data/features_cmapss/
+stacks/svelte/node_modules/
+stacks/svelte/dist/
+stacks/react/node_modules/
+stacks/react/dist/
+stacks/angular/node_modules/
+stacks/angular/dist/
+stacks/angular/.angular/
+stacks/node_modules/
+results/stacks/raw/*.backend.log
+ml_compare/java_mlp/target/

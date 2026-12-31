@@ -1,0 +1,39 @@
+<div class="wrap">
+  <div class="head"><h1>Live fleet <span class="muted">· Angular frontend · {{ model()?.runtime ?? '…' }} backend</span></h1><span class="muted">{{ model()?.dataset ?? (model()?.synthetic ? 'synthetic fleet' : '') }}</span></div>
+  <div class="tiles">
+    <div class="panel tile"><div class="l">Assets</div><div class="v">{{ fleet().length }}</div></div>
+    <div class="panel tile"><div class="l">Critical</div><div class="v" [style.color]="nCrit() ? 'var(--crit)' : null">{{ nCrit() }}</div></div>
+    <div class="panel tile"><div class="l">Warning</div><div class="v" [style.color]="nWarn() ? 'var(--warn)' : null">{{ nWarn() }}</div></div>
+    <div class="panel tile"><div class="l">Mean risk</div><div class="v">{{ (mean() * 100).toFixed(1) }}%</div></div>
+    <div class="panel tile"><div class="l">Ingest</div><div class="v">{{ last() ? Math.round(last()!.rps) : '–' }}/s</div></div>
+    <div class="panel tile"><div class="l">Service p99</div><div class="v">{{ last() ? (last()!.p99_us / 1000).toFixed(2) : '–' }} ms</div></div>
+    <div class="panel tile"><div class="l">Backend RSS</div><div class="v">{{ last() ? last()!.rss_mb.toFixed(0) : '–' }} MB</div></div>
+  </div>
+  <div class="cols">
+    <div class="panel">
+      <div class="cards">
+        @for (p of top(); track p.asset) {
+          <button class="card" [class.sel]="selected() === p.asset" [style.--c]="color(p.alert)" (click)="pick(p.asset)">
+            <div class="row"><b>{{ p.asset }}</b><span class="pill">{{ p.alert === 'none' ? 'healthy' : p.alert }}</span></div>
+            <div class="bar"><i [style.width.%]="Math.min(100, p.risk * 100)"></i></div>
+            <div class="row mono"><span>risk {{ (p.risk * 100).toFixed(1) }}%</span><span class="muted">RUL {{ p.rul.toFixed(0) }}</span></div>
+          </button>
+        }
+      </div>
+    </div>
+    <div style="display:grid;gap:12px">
+      <div class="panel"><b>{{ selected() ?? 'Select an asset' }}</b>
+        @if (selected() && history().length > 1) {
+          <app-chart [series]="riskSeries()" [yMin]="0" [yMax]="1" [threshold]="model()?.warn_threshold" />
+          <app-chart [series]="rulSeries()" [yMin]="0" />
+        }
+      </div>
+      <div class="panel"><b>Throughput</b><app-chart [series]="rpsSeries()" [yMin]="0" [height]="90" /></div>
+      <div class="panel"><b>Alerts</b><div class="feed">
+        @for (a of alerts(); track $index) {
+          <div class="r"><span class="muted mono">{{ a.at }}</span><b>{{ a.asset }}</b><span>{{ a.type === 'clear' ? 'normal' : a.level }} · {{ (a.risk * 100).toFixed(0) }}%</span></div>
+        }
+      </div></div>
+    </div>
+  </div>
+</div>
