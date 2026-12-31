@@ -103,6 +103,10 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Protocol and threats to v
 | [docs/RAC_MAPPING.md](docs/RAC_MAPPING.md) | where each slide of the RAC-1 presentation lives in the repository |
 | [docs/LITERATURE_MATRIX.md](docs/LITERATURE_MATRIX.md) | working literature matrix (to be verified against full texts) |
 
+## License
+
+MIT, see [LICENSE](LICENSE). The synthetic data and results are provided for reproduction of the study.
+
 ## Author
 
 Bharath S, supervisor Dr. A. Sai Charan, Alliance University, Bengaluru.

@@ -4,6 +4,7 @@ title: "RAC: Rust-native platform for real-time predictive failure forecasting (
 version: 0.1.0
 date-released: 2026-12-31
 type: software
+license: MIT
 authors:
   - family-names: "S"
     given-names: "Bharath"
