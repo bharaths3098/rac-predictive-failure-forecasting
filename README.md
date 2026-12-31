@@ -47,7 +47,7 @@ make setup                 # Python venv + dashboard dependencies
 make train                 # synthetic fleet, four baselines, model export, golden traces
 make build java dashboard  # Rust workspace, Java service, Svelte build
 make test conformance      # unit tests; Rust, Python and Java must compute the same function
-make demo                  # broker + service + simulator + dashboard on http://127.0.0.1:8080
+make demo                  # broker + service + simulator + dashboard on http://127.0.0.1:8780
 make cmapss SRC=~/Downloads/CMAPSSData.zip   # train on real NASA C-MAPSS (after downloading it)
 make demo-cmapss           # replay the real engines in real time
 make arena                 # live comparison of the five stacks (LOAD=high for 2 000 messages/s)

@@ -12,7 +12,7 @@ Everything needed to present the project, organised in the order of the talk.
 
 Regenerate after any new analysis: `python scripts/build_presentation.py`.
 
-Live demo: `make demo` (service, broker, simulator, console on http://127.0.0.1:8080). Without the service, the console plays a recorded replay
+Live demo: `make demo` (service, broker, simulator, console on http://127.0.0.1:8780). Without the service, the console plays a recorded replay
 (open `dashboard/dist/index.html` through any static server, or use the GitHub Pages site once deployed).
 
 The original RAC-1 deck is not part of this repository. Paste the figures into your own template (Alliance University layout and logo).

@@ -23,10 +23,10 @@ FR="$ROOT/stacks"; EXP="$MODEL/export.json"; JAR="$ROOT/java_service/target/rac-
 java -Xms256m -Xmx1g -jar "$JAR" --bind 127.0.0.1:9104 --workers 2 --model "$EXP" --demo --static-dir "$FR/react/dist" & PIDS+=($!)
 java -Xms256m -Xmx1g -jar "$JAR" --bind 127.0.0.1:9105 --workers 2 --model "$EXP" --demo --static-dir "$FR/angular/dist/browser" & PIDS+=($!)
 # the dashboard itself
-"$BIN/rac-server" --model "$EXP" --bind 127.0.0.1:${DASH_PORT:-8780} --workers 1 --static-dir "$ROOT/dashboard/dist" --results-dir "$ROOT/results" & PIDS+=($!)
+"$BIN/rac-server" --model "$EXP" --bind 127.0.0.1:${DASH_PORT:-8780} --workers 1 --demo --static-dir "$ROOT/dashboard/dist" --results-dir "$ROOT/results" & PIDS+=($!)
 for p in 9101 9102 9103 9104 9105 ${DASH_PORT:-8780}; do for _ in $(seq 1 100); do curl -sf "http://127.0.0.1:$p/health" >/dev/null && break; sleep 0.2; done; done
 START=$(python3 -c "import time; print(time.time()+3)")
-for p in 9101 9102 9103 9104 9105; do
+for p in 9101 9102 9103 9104 9105 ${DASH_PORT:-8780}; do  # the last one also feeds the dashboard's own Live fleet tab
   "$BIN/rac-loadgen" --targets "http://127.0.0.1:$p" --data "$DATA" --assets "$ASSETS_N" $EXTRA --cycle-seconds "$CYCLE" --stagger --seed 7 --start-at "$START" \
     --duration 86400 --warmup 0 --out /dev/null 2>/dev/null & PIDS+=($!)
 done

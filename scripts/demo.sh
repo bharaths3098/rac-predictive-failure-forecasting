@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="${CARGO_TARGET_DIR:-$ROOT/rust/target}/release"
-PORT="${PORT:-8080}"
+PORT="${PORT:-8780}"
 cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; }
 PIDS=()
 trap cleanup EXIT INT TERM

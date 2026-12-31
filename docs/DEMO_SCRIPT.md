@@ -6,7 +6,7 @@ Preparation (once, before the meeting):
 make setup train build java dashboard
 make conformance        # all three services must print PASS
 ls results/summary      # benchmark results from `make bench && make analyze`
-make demo               # check that http://127.0.0.1:8080 shows live assets, then stop it
+make demo               # check that http://127.0.0.1:8780 shows live assets, then stop it
 ```
 
 ## 1. Problem and architecture (2 min) — tab *System & evidence*
@@ -20,7 +20,7 @@ make demo               # check that http://127.0.0.1:8080 shows live assets, th
 * Assets appear as their 30-sample window fills; cards are ranked by failure risk. Wait for a *warning* to appear and click the asset:
   the risk curve crosses the warning threshold before the predicted RUL reaches zero.
 * Show the throughput tile and the service p99 and RSS tiles: these come from the Rust service itself.
-* In a second terminal: `curl -s localhost:8080/metrics | head` and `curl -s localhost:8080/v1/model`.
+* In a second terminal: `curl -s localhost:8780/metrics | head` and `curl -s localhost:8780/v1/model`.
 * Fallback without the service: open `dashboard/dist/index.html` through any static server; the page switches to the recorded replay and says so.
 
 ## 2b. Real data in real time (after `make cmapss`)

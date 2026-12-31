@@ -49,7 +49,7 @@ analyze: ## statistics, figures, queueing model, dashboard data and result table
 	$(PY) bench/analyze.py
 	$(PY) bench/make_tables.py
 
-demo: build dashboard ## start broker + service + simulator and serve the dashboard on :8080
+demo: build dashboard ## start broker + service + simulator and serve the dashboard on :8780
 	bash scripts/demo.sh
 
 cmapss: ## convert NASA C-MAPSS (SRC=path/to/CMAPSSData.zip), train on it, export the model to runs/cmapss_fd001

@@ -4,6 +4,8 @@
   import { SERVICE, fmt } from '../lib/api.js';
 
   let { data } = $props();
+  const STATIC = import.meta.env.VITE_STATIC === '1'; // GitHub Pages build: no backends to talk to
+  let recLoad = $state('high');
   const q = new URLSearchParams(location.search);
   const host = q.get('host') || location.hostname || '127.0.0.1';
   const base = (s) => `http://${host}:${s.port}`;
@@ -30,6 +32,7 @@
   }
   $effect(() => {
     fetch('data/stack_static.json').then((r) => (r.ok ? r.json() : null)).then((j) => (info = j)).catch(() => {});
+    if (STATIC) return;
     addEventListener('message', onMsg);
     pollBackends();
     const t = setInterval(() => running && pollBackends(), 1000);
@@ -37,7 +40,13 @@
   });
 
   const med = (a) => { const v = a.filter((x) => x != null && Number.isFinite(x)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  const REC = { handler_p50: 'handler_p50_ms', handler_p99: 'handler_p99_ms', cpu: 'backend_cpu', rss: 'backend_rss', e2e: 'e2e_ms', render: 'render_ms', fps: 'fps' };
+  function recorded(id, key) {
+    const r = data?.stack_results?.summary?.find((x) => x.load === recLoad && x.stack === id && x.metric === REC[key]);
+    return r ? r.median : null;
+  }
   function value(id, key) {
+    if (recordedMode) return recorded(id, key);
     const L = live[id];
     const st = L.stats, last = st.at(-1), prev = st.at(-4) ?? st[0];
     const fe = L.fe.slice(-8);
@@ -61,6 +70,7 @@
   const fmtv = (v, unit) => (v == null ? '–' : unit === 'cores' ? v.toFixed(2) : unit === 'MB' || unit === 'fps' ? v.toFixed(0) : v.toFixed(unit === '/s' ? 1 : 2));
   const series = (key) => STACKS.map((s) => ({ name: s.label, color: s.color, y: live[s.id].fe.map((m) => m[key]), x: live[s.id].fe.map((_, i) => i) }));
   const up = $derived(STACKS.filter((s) => live[s.id].up).length);
+  const recordedMode = $derived(STATIC || (up === 0 && !!data?.stack_results));
 </script>
 
 <div class="grid" style="gap:16px">
@@ -71,22 +81,32 @@
         <p class="muted" style="margin:4px 0 0;max-width:900px">
           Every stack (a backend that predicts failures plus a browser dashboard) receives the <b>same telemetry at the same moment</b>.
           Each dashboard below is the real application of that stack, and each one reports how long it took to show the data.
-          {up}/5 stacks are running.
+          {#if recordedMode}Showing <b>recorded readings</b> from the controlled campaign.{:else}{up}/5 stacks are running.{/if}
         </p>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn" onclick={() => (running = !running)}>{running ? 'Pause readings' : 'Resume readings'}</button>
-        <button class="btn" onclick={() => (layout = layout === 'grid' ? 'table' : 'grid')}>{layout === 'grid' ? 'Hide dashboards' : 'Show dashboards'}</button>
+        {#if !recordedMode}
+          <button class="btn" onclick={() => (running = !running)}>{running ? 'Pause readings' : 'Resume readings'}</button>
+          <button class="btn" onclick={() => (layout = layout === 'grid' ? 'table' : 'grid')}>{layout === 'grid' ? 'Hide dashboards' : 'Show dashboards'}</button>
+        {/if}
       </div>
     </div>
-    {#if up === 0}
-      <p style="margin-top:12px"><b style="color:var(--warn)">No stack is running.</b> Start them with <span class="mono">make arena</span> (it launches all five stacks and the data feeders), then reload this page.</p>
+    {#if recordedMode}
+      <div class="rec">
+        <p style="margin:0 0 6px"><b>Recorded readings, not a live feed.</b>
+          {#if STATIC}This is the static website: it cannot run the five backends, so the scoreboard below shows the medians of the controlled measurement campaign (five runs per stack, synthetic fleet).{:else}No stack is running on this machine, so the scoreboard shows the medians of the controlled measurement campaign.{/if}
+          For the live version run <span class="mono">make arena</span> on your own computer and open <span class="mono">http://127.0.0.1:8780/#arena</span>.</p>
+        <div class="seg" role="group">
+          <button class:on={recLoad === 'low'} onclick={() => (recLoad = 'low')}>light load (100 messages/s)</button>
+          <button class:on={recLoad === 'high'} onclick={() => (recLoad = 'high')}>heavy load (2 000 messages/s)</button>
+        </div>
+      </div>
     {/if}
   </section>
 
   <section class="panel scroll-x">
-    <h3>Live scoreboard</h3>
-    <p class="muted">Medians of the last few seconds; the best value in each row is highlighted. Hover a metric name to see what it means.</p>
+    <h3>{recordedMode ? 'Scoreboard (recorded)' : 'Live scoreboard'}</h3>
+    <p class="muted">{recordedMode ? 'Medians of five controlled runs;' : 'Medians of the last few seconds;'} the best value in each row is highlighted. Hover a metric name to see what it means.</p>
     <table>
       <thead><tr><th>Metric</th>{#each STACKS as s}<th style={`color:${s.color}`}>{s.label}</th>{/each}</tr></thead>
       <tbody>
@@ -110,6 +130,7 @@
     </table>
   </section>
 
+  {#if !recordedMode}
   <div class="grid two">
     <section class="panel">
       <h3>Telemetry → screen over time</h3>
@@ -122,8 +143,9 @@
       <LineChart series={series('render_ms')} yMin={0} yLabel="ms" xLabel="seconds" height={230} />
     </section>
   </div>
+  {/if}
 
-  {#if layout === 'grid'}
+  {#if layout === 'grid' && !recordedMode}
     <section class="panel">
       <h3>The five dashboards, side by side</h3>
       <div class="frames">
@@ -163,6 +185,10 @@
   .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
   .three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 8px; gap: 10px; }
   .gl { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .rec { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--panel-2); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { padding: 5px 12px; background: var(--panel); border: none; }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
   .btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
   .frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; margin-top: 8px; }
   .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
