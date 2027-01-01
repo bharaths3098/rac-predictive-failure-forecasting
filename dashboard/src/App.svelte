@@ -1,5 +1,6 @@
 <script>
   import Live from './tabs/Live.svelte';
+  import Perf from './perf/Perf.svelte';
   import Benchmarks from './tabs/Benchmarks.svelte';
   import Models from './tabs/Models.svelte';
   import Architecture from './tabs/Architecture.svelte';
@@ -8,6 +9,7 @@
   import MlCompare from './arena/MlCompare.svelte';
 
   const tabs = [
+    ['perf', 'Live performance'],
     ['live', 'Live fleet'],
     ['arena', 'Stack Arena'],
     ['stacks', 'Stack results'],
@@ -16,7 +18,7 @@
     ['models', 'Models'],
     ['arch', 'System & evidence'],
   ];
-  let tab = $state(location.hash.slice(1) || 'live');
+  let tab = $state(location.hash.slice(1) || 'perf');
   let data = $state(null);
   let theme = $state(localStorage.getItem('rac-theme') || '');
 
@@ -30,7 +32,7 @@
     // deep links such as #models or #bench (useful when presenting) switch tabs without a reload
     const onHash = () => {
       const h = location.hash.slice(1);
-      if (['live', 'arena', 'stacks', 'ml', 'bench', 'models', 'arch'].includes(h)) tab = h;
+      if (['perf', 'live', 'arena', 'stacks', 'ml', 'bench', 'models', 'arch'].includes(h)) tab = h;
     };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
@@ -59,7 +61,8 @@
 </header>
 
 <main>
-  {#if tab === 'live'}<Live />
+  {#if tab === 'perf'}<Perf {data} />
+  {:else if tab === 'live'}<Live />
   {:else if tab === 'arena'}<Arena {data} />
   {:else if tab === 'stacks'}<StackResults {data} />
   {:else if tab === 'ml'}<MlCompare {data} />

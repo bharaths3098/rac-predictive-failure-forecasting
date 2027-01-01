@@ -48,11 +48,20 @@
   );
   const paths = $derived(series.map((s) => gen(xsOf(s).map((xv, i) => [xv, s.y[i]]))));
 
+  // clean log-axis ticks: only 1, 2 and 5 times a power of ten, thinned to at most five
+  function logTicks(lo, hi) {
+    const out = [];
+    for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const k of [1, 2, 5]) { const v = k * 10 ** e; if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v); }
+    if (out.length <= 5) return out;
+    const dec = out.filter((v) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9);
+    return dec.length >= 2 ? dec : out.filter((_, i) => i % Math.ceil(out.length / 5) === 0);
+  }
+
   $effect(() => {
     if (!gx || !gy) return;
     select(gx).call(axisBottom(x).ticks(Math.max(2, Math.floor(width / 90))).tickSizeOuter(0));
     select(gy)
-      .call(axisLeft(y).ticks(logY ? 4 : 5, logY ? '~s' : undefined).tickFormat((v) => yFormat(+v)).tickSize(-(width - m.l - m.r)).tickSizeOuter(0))
+      .call(axisLeft(y).ticks(5).tickValues(logY ? logTicks(y.domain()[0], y.domain()[1]) : null).tickFormat((v) => yFormat(+v)).tickSize(-(width - m.l - m.r)).tickSizeOuter(0))
       .call((g) => g.select('.domain').remove())
       .call((g) => g.selectAll('.tick line').attr('stroke', 'var(--line)'));
   });
