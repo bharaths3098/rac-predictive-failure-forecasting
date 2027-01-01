@@ -106,3 +106,5 @@ python bench/analyze_extra.py       # results/summary/extra*.csv|json, results/f
 ```
 
 `bench/harness.py` accepts `RAC_MODEL_DIR`, `RAC_DATA_CSV`, `RAC_JAVA_EXTRA`, `RAC_RUST_SERVER` and `RAC_MAX_BUSY` (wait until the machine is that idle before each run); defaults reproduce the main campaign. Quiet-machine readings are stored as `cpu_busy_before` in every run file.
+
+`scripts/rerun_exact.sh` repeats the complete 4 vCPU campaign with the exact-float Rust build into `results/campaign_exact/` (about 1 hour); analyse with `RAC_RESULTS_DIR=$PWD/results/campaign_exact python bench/analyze.py`.

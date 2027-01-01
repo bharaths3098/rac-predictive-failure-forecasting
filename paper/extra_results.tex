@@ -1,4 +1,4 @@
-Three further experiments address open points of the service comparison. All used the same harness, pinned CPUs and five runs per cell, with a guard that delays each run until the machine is idle (less than 8\% of CPU time busy in the preceding three seconds before every run reported here).
+Four further experiments address open points of the service comparison. All used the same harness, pinned CPUs and five runs per cell, with a guard that delays each run until the machine is idle (less than 8\% of CPU time busy in the preceding three seconds before every run reported here).
 
 \paragraph{Cost of correct number parsing.}
 The deviation described in Section~\ref{sec:platform} led us to build the Rust service with correctly rounded parsing of floating-point numbers and to compare it with the default build in the capacity test at four vCPU, alternating the two builds within each replicate (Table~\ref{tab:parse}). The corrected build passes both golden traces (maximum differences of $2.2\times10^{-16}$ in risk and 0 in remaining life on the synthetic trace, and $5.4\times10^{-20}$ and 0 on the C-MAPSS trace). It served 0.98 times as many requests per second as the default build (ratio of medians, interval 0.83 to 0.99; Mann--Whitney $p=0.008$). The lower end of the interval comes from the first corrected run of the session (49\,745 requests per second); without it, the ratio is 0.98 (0.97 to 0.99), so the cost of exact parsing is about 2\%, or 0.7~\textmu s of CPU per request. This is small against the gaps between the services, and the default build used for the main campaign therefore remains representative of the throughput of a conformant Rust service. The medians of both builds are about 12\% below the capacity of Table~\ref{tab:services}, which was measured in an earlier session: the machine drifts between sessions, and only ratios from within one session can be compared.
@@ -7,6 +7,27 @@ The deviation described in Section~\ref{sec:platform} led us to build the Rust s
 \centering\small
 \input{tables/parse}
 \caption{Capacity at four vCPU of the Rust service built with the default and with the correctly rounded number parser (five alternating runs each, one session).}\label{tab:parse}
+\end{table}
+
+\paragraph{Repeat of the campaign with the correctly rounded parser.}
+Because the main campaign used the default Rust build, we repeated the complete four-vCPU campaign (capacity, steady, burst and fault, five runs per cell, the three services in shuffled order) with the correctly rounded build, using the offered loads of the first campaign (Table~\ref{tab:repeat}). The qualitative results are unchanged: Rust has the highest capacity (1.29 times Java, interval 1.07 to 1.50; 14.2 times Python, 11.8 to 16.5), memory is the same as before (10.6, 299.7 and 797.4~MB), Rust and Java have the same p99 latency at steady load (2.14 and 2.18~ms) and under bursts (2.18 and 2.24~ms, ratio 1.03, adjusted $p=0.032$), and the longest outage after a kill is 0.006, 0.61 and 1.13~s. The repeat also shows the drift discussed above, in a larger form: the capacity of all three services was 17 to 27\% lower than in the first campaign, with no difference in the recorded governor, and we have not found the cause. Since the offered loads were kept, the steady load of 3\,360 messages per second was 84\% of Python's capacity in this session instead of 61\%, and Python's steady and burst p99 latencies rose to 36 and 2\,093~ms; those two values belong to the changed utilisation and must not be compared with the first campaign. The conclusions of the paper rest on the ratios within a campaign, which the repeat reproduces; the absolute figures of Table~\ref{tab:services} are for the session in which they were measured.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Rust} & \multicolumn{2}{c}{Java} & \multicolumn{2}{c}{Python} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Metric & first & repeat & first & repeat & first & repeat \\
+\midrule
+Capacity (req/s) & 68\,137 & 56\,509 & 57\,399 & 43\,788 & 5\,481 & 3\,981 \\
+Peak memory (MB) & 10.3 & 10.6 & 301.6 & 299.7 & 793.9 & 797.4 \\
+Steady p99 (ms) & 2.13 & 2.14 & 2.18 & 2.18 & 4.14 & 36.1 \\
+Burst p99 (ms) & 2.14 & 2.18 & 2.27 & 2.24 & 287 & 2\,093 \\
+Longest outage (s) & 0.007 & 0.006 & 0.60 & 0.61 & 0.93 & 1.13 \\
+\bottomrule
+\end{tabular}
+\caption{The four-vCPU campaign repeated with the correctly rounded Rust build (``repeat''), against the first campaign (``first''); medians of five runs. The offered loads were the same, so the Python latencies in the repeat correspond to a higher utilisation of a slower service.}\label{tab:repeat}
 \end{table}
 
 \paragraph{Services with the C-MAPSS model.}
