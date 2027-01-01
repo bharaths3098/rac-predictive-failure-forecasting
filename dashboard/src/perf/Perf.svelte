@@ -5,6 +5,7 @@
   import BarChart from '../lib/BarChart.svelte';
   import Explain from './Explain.svelte';
   import { fmt, SERVICE } from '../lib/api.js';
+  import { GLOSSARY, term } from './glossary.js';
   import { createEngine, SERVICES, STACKS, PHASES, PHASE_TICKS } from './engine.js';
 
   let { data } = $props();
@@ -109,6 +110,9 @@
   const pyVsRust = $derived(last ? ratio(last.svc.python.p99, last.svc.rust.p99) : null);
   const share = $derived(last?.share ?? {});
   const bold = (t) => `<b>${t}</b>`;
+  // open the first time so a new reader sees it; the choice is remembered afterwards
+  let guideOpen = $state((() => { try { return localStorage.getItem('rac-guide') !== 'closed'; } catch { return true; } })());
+  $effect(() => { try { localStorage.setItem('rac-guide', guideOpen ? 'open' : 'closed'); } catch {} });
 </script>
 
 <div class="grid" style="gap:16px">
@@ -140,31 +144,53 @@
   {:else if last}
     <div class="grid kpis">
       <Tile label="Scenario" value={PHASE_INFO[last.phase].name} sub={`${Math.max(PHASE_TICKS - last.k - 1, 0) * 0.5 | 0} s left in this phase`} tone="accent" />
-      <Tile label="Offered load" value={`${fmt.n(last.offered)} msg/s`} sub={last.pulse ? 'spike in progress' : 'what the load generator sends'} />
-      <Tile label="Rust serves" value={`${fmt.n(last.svc.rust.rps)} msg/s`} sub={`${fmt.pct(last.svc.rust.util, 0)} of its capacity`} tone={last.svc.rust.util > 1 ? 'warn' : 'ok'} />
-      <Tile label="Python tail vs Rust" value={pyVsRust ? fmt.ratio(pyVsRust) : 'not recorded'} sub="p99 latency, Python ÷ Rust" tone={pyVsRust > 3 ? 'crit' : ''} />
+      <Tile label="Offered load" value={`${fmt.n(last.offered)} msg/s`} sub={last.pulse ? 'rush in progress: orders per second arriving' : 'orders (messages) arriving per second'} />
+      <Tile label="Rust serves" value={`${fmt.n(last.svc.rust.rps)} msg/s`} sub={`orders finished per second · ${fmt.pct(last.svc.rust.util, 0)} of its limit`} tone={last.svc.rust.util > 1 ? 'warn' : 'ok'} />
+      <Tile label="Python tail vs Rust" value={pyVsRust ? fmt.ratio(pyVsRust) : 'not recorded'} sub="how many times longer Python’s slowest waits are" tone={pyVsRust > 3 ? 'crit' : ''} />
       <Tile label="Fleet at risk" value={fleetCounts ? `${fleetCounts.crit + fleetCounts.warn} of ${fleetCounts.n}` : '–'} sub={fleetCounts ? `${fleetCounts.crit} critical · ${fleetCounts.warn} warning` : 'replay not loaded'} tone={fleetCounts?.crit ? 'crit' : ''} />
     </div>
 
     <div class="banner panel"><b>{PHASE_INFO[last.phase].name}:</b> {PHASE_INFO[last.phase].text}.</div>
+
+    <section class="panel guide">
+      <button class="gh" onclick={() => (guideOpen = !guideOpen)} aria-expanded={guideOpen}>
+        <span><b>New to these terms? Start here.</b> <span class="muted">A plain-English guide to everything on this page</span></span>
+        <span class="muted">{guideOpen ? 'Hide ▴' : 'Show ▾'}</span>
+      </button>
+      {#if guideOpen}
+        <p class="story">
+          Picture each service as a <b>café kitchen</b>. Every reading a machine sends is an <b>order</b>. The dashboard shows how fast three different kitchens
+          (Rust, Java and Python) cook the same orders, how long customers wait, how much kitchen they use up, and what the predictions say about the machines.
+          All three kitchens get the same number of cooks so the race is fair. Hover over any <abbr class="term" title="Like this: a dotted underline means a plain-English definition appears on hover.">dotted-underlined word</abbr> for a quick definition.
+        </p>
+        <dl class="terms">
+          {#each GLOSSARY as [name, text]}<div><dt>{name}</dt><dd>{text}</dd></div>{/each}
+        </dl>
+      {/if}
+    </section>
 
     <div class="grid two">
       <section class="panel">
         <header class="ch"><h3>Throughput against offered load</h3></header>
         <LineChart series={thr} {markers} height={240} yLabel="messages per second" yFormat={(v) => fmt.n(v)} />
         <Explain
-          now={`Offered ${bold(fmt.n(last.offered) + ' msg/s')}; Rust serves ${bold(fmt.n(last.svc.rust.rps))}, Java ${bold(fmt.n(last.svc.java.rps))}, Python ${bold(fmt.n(last.svc.python.rps))}. ${last.svc.python.util > 1 ? 'Python is being asked for more than its recorded capacity, so its line flattens below the offered line.' : 'All three keep up: every line sits on the grey offered line.'}`}
-          how="Grey is what is sent; coloured lines are what each service manages to process. A coloured line that falls below grey is a service that cannot keep up."
-          why="Throughput at a fixed CPU budget is the capacity side of the research question: how many machines a fleet of this size needs." />
+          now={`The ${term('offered', 'offered load')} is ${bold(fmt.n(last.offered) + ' msg/s')}. Rust finishes ${bold(fmt.n(last.svc.rust.rps))}, Java ${bold(fmt.n(last.svc.java.rps))} and Python ${bold(fmt.n(last.svc.python.rps))} per second. ${last.svc.python.util > 1 ? 'Python is being asked for more than it can do, so its line drops below the grey one.' : 'All three keep up, so every line sits on the grey one.'}`}
+          plain={last.svc.python.util > 1
+            ? 'Orders are arriving faster than the Python kitchen can cook them, so a queue is building there while Rust and Java still cope.'
+            : last.phase === 'capacity' ? 'The number of orders keeps rising to find out when each kitchen gives up. Each coloured line peels away from the grey line at that kitchen’s limit.'
+            : 'Orders come in at the grey rate and each kitchen serves them as they arrive. Nobody is struggling yet.'}
+          how={`The grey line is the ${term('offered', 'offered load')} (orders arriving). Each coloured line is the ${term('throughput', 'throughput')} (orders finished). When a coloured line falls below grey, that service is falling behind. The dashed red lines mark where the scenario changed.`}
+          why="Throughput at a fixed number of cooks is the capacity question: how many servers a fleet of this size would need, and therefore what it costs." />
       </section>
 
       <section class="panel">
         <header class="ch"><h3>Tail latency (p99)</h3></header>
         <LineChart series={p99} {markers} logY height={240} yLabel="p99 latency, ms (log scale)" yFormat={(v) => fmt.ms(v)} />
         <Explain
-          now={last.svc.rust.p99 == null ? 'The capacity runs record throughput only, so the latency lines are left blank while the ramp saturates the services.' : `Rust ${bold(fmt.ms(last.svc.rust.p99))}, Java ${bold(fmt.ms(last.svc.java.p99))}, Python ${bold(fmt.ms(last.svc.python.p99))}${pyVsRust ? `, a gap of ${bold(fmt.ratio(pyVsRust))} between Python and Rust` : ''}.`}
-          how="p99 is the latency that 99 of 100 requests beat, so it shows the slow tail that users actually notice. The axis is logarithmic: each gridline is a multiple, not a fixed step."
-          why="Averages hide the burst and restart behaviour. Spikes during the burst and fault scenarios are where the three runtimes differ most." />
+          now={last.svc.rust.p99 == null ? 'The capacity test only recorded how many orders were finished, not the waits, so these lines are left blank during the ramp.' : `The slowest 1 in 100 customers waits ${bold(fmt.ms(last.svc.rust.p99))} at Rust, ${bold(fmt.ms(last.svc.java.p99))} at Java and ${bold(fmt.ms(last.svc.python.p99))} at Python${pyVsRust ? `, so Python’s slow tail is ${bold(fmt.ratio(pyVsRust))} Rust’s` : ''}.`}
+          plain={last.svc.rust.p99 == null ? 'The ramp pushes each kitchen to its limit, so a “wait time” would not mean much here.' : (pyVsRust ?? 0) > 5 ? 'Most customers are fine, but a few at the Python kitchen are waiting far longer than at the other two. That long wait is what this chart is built to expose.' : 'All three kitchens keep their slowest customers waiting only a few milliseconds, so nobody notices a delay.'}
+          how={`${term('latency', 'Latency')} is the wait for one answer. ${term('p99', 'p99')} is the wait of the unluckiest 1 customer in 100, so it shows the slow tail people actually notice. Lower is better. The axis is a ${term('log', 'log scale')}: each gridline is ten times the one below it, which is why 1 ms and 300 ms fit on one chart.`}
+          why="An average hides the rush-hour and restart delays. The burst and fault scenarios are where the three languages differ most." />
       </section>
 
       <section class="panel">
@@ -174,9 +200,10 @@
           <div><div class="muted sub">Resident memory, MB</div><BarChart items={memItems} height={190} logY format={(v) => fmt.n(v)} /></div>
         </div>
         <Explain
-          now={`Python is using ${bold(last.svc.python.cpu.toFixed(2) + ' cores')} and ${bold(fmt.n(last.svc.python.rss) + ' MB')}; Rust ${bold(last.svc.rust.cpu.toFixed(2) + ' cores')} and ${bold(fmt.n(last.svc.rust.rss, 0) + ' MB')}.`}
-          how="Left: CPU cores consumed of the budget. Right: peak memory on a log scale, because Rust’s footprint is a few megabytes while Python’s is hundreds."
-          why="Lower resource use per message is what lets a multi-tenant platform host more customers per node." />
+          now={`To do the same work, Python keeps ${bold(last.svc.python.cpu.toFixed(2) + ' cores')} busy and holds ${bold(fmt.n(last.svc.python.rss) + ' MB')}; Rust needs ${bold(last.svc.rust.cpu.toFixed(2) + ' cores')} and ${bold(fmt.n(last.svc.rust.rss, 0) + ' MB')}.`}
+          plain="Think of cooks and counter space: the shorter the bar, the less of the kitchen that service needs for the same orders."
+          how={`Left: how many ${term('cpu', 'CPU cores')} (cooks) are busy. Right: how much ${term('memory', 'memory')} (counter space) is held, in megabytes, on a ${term('log', 'log scale')} because the values are so far apart. Shorter bars are better.`}
+          why="A service that needs fewer cooks and less counter space lets one machine host more customers, which is what makes a shared platform cheaper to run." />
       </section>
 
       <section class="panel">
@@ -192,9 +219,10 @@
           {/each}
         </div>
         <Explain
-          now={`Load is ${bold(fmt.pct(last.svc.python.util, 0))} of Python’s capacity but ${bold(fmt.pct(last.svc.rust.util, 0))} of Rust’s. Over this run Rust or Java had the lowest p99 in ${bold(fmt.pct((share.rust ?? 0) + (share.java ?? 0), 0))} of ticks.`}
-          how="The bar is offered load divided by the service’s recorded capacity: green is comfortable, amber above 80 %, red above 100 % (overloaded). The right-hand figure is the share of ticks in which that service had the lowest p99, counting anything within 10 % as a tie."
-          why="Headroom decides how a service behaves when a burst arrives; a service already near its limit has nowhere to absorb it." />
+          now={`The current orders use ${bold(fmt.pct(last.svc.python.util, 0))} of the Python kitchen’s ${term('capacity', 'capacity')} but only ${bold(fmt.pct(last.svc.rust.util, 0))} of Rust’s. So far, Rust or Java gave the quickest slow-tail wait in ${bold(fmt.pct((share.rust ?? 0) + (share.java ?? 0), 0))} of the moments measured.`}
+          plain="Each bar says how full that kitchen is right now. A nearly empty bar means it can absorb a sudden rush. A full bar means the next extra order has to wait."
+          how={`${term('headroom', 'Headroom')}: the bar is the current load as a share of what that service can handle. Green is comfortable, amber is above 80 %, red is over 100 % (overloaded). The grey text on the right is how often that service had the best ${term('p99', 'p99')} wait; anything within 10 % counts as a tie.`}
+          why="Headroom decides what happens when a rush hits. A service already near its limit has nowhere to put the extra work." />
       </section>
 
       <section class="panel">
@@ -211,9 +239,10 @@
         </div>
         {#if alerts.length}<div class="alerts">{#each alerts as a}<span class="pill" style={`background:color-mix(in srgb, ${a.level === 'critical' ? 'var(--crit)' : 'var(--warn)'} 18%, transparent)`}>engine #{a.id} → {a.level}</span>{/each}</div>{/if}
         <Explain
-          now={`${fleetCounts.crit} engine(s) critical, ${fleetCounts.warn} on warning; fleet mean risk ${bold((meanRisk * 100).toFixed(0) + '%')}.`}
-          how="Each bar is the model’s probability that the engine fails within 30 cycles, ranked highest first. Amber crosses the warning threshold, red the critical one. Remaining useful life is in the tooltip."
-          why="This is the product output: the service turns raw telemetry into a ranked maintenance list, and the speed charts above are what it costs to do that at fleet scale." />
+          now={`${fleetCounts.crit} engine(s) are in the red and ${fleetCounts.warn} in the amber. Across the whole fleet the average ${term('risk', 'failure risk')} is ${bold((meanRisk * 100).toFixed(0) + '%')}.`}
+          plain={fleetCounts.crit ? 'A maintenance team would look at the red engines first: the model thinks they are close to breaking down.' : 'No engine looks close to failing at the moment. The bars at the top are the ones to keep an eye on.'}
+          how={`Each bar is the model’s estimate of the ${term('risk', 'chance that the engine fails')} in the next 30 operating cycles, highest first. Amber is past the warning level, red past the critical level. Hover a bar to see the ${term('RUL', 'remaining useful life')}.`}
+          why="This is what the platform is for: turning raw sensor readings into a ranked list of what to fix first. The speed charts above show what it costs to do that for a whole fleet." />
         {/if}
       </section>
 
@@ -221,9 +250,10 @@
         <header class="ch"><h3>Five stacks, screen-to-screen latency</h3></header>
         <BarChart items={stackItems} height={220} format={(v) => fmt.ms(v)} />
         <Explain
-          now={`With ${last.load} load, the fastest stack shows ${bold(fmt.ms(Math.min(...stackItems.map((i) => i.value))))} and the slowest ${bold(fmt.ms(Math.max(...stackItems.map((i) => i.value))))}.`}
-          how="Time from telemetry reaching the server to the updated screen, resampled from the five recorded runs of each stack. Differences of a few milliseconds sit inside the 100 ms batching window and are not meaningful on their own."
-          why="It separates what the backend language changes from what the frontend changes: at light load the screen delay is dominated by the fixed batching window." />
+          now={`Under ${last.load} load, the quickest ${term('stack', 'stack')} gets a reading onto the screen in ${bold(fmt.ms(Math.min(...stackItems.map((i) => i.value))))} and the slowest in ${bold(fmt.ms(Math.max(...stackItems.map((i) => i.value))))}.`}
+          plain="This is the wait between a machine sending a reading and you seeing it change on the screen. About 50 ms of it is a deliberate pause, so small gaps between bars are not real differences."
+          how={`${term('e2e', 'Screen-to-screen latency')}, in milliseconds, for five combinations of server and screen technology, taken from the five recorded runs of each. Shorter is better.`}
+          why="It shows what the choice of server language changes and what the choice of screen framework changes. At light load the fixed pause dominates, so the choice barely matters to the user." />
       </section>
     </div>
 
@@ -234,7 +264,8 @@
         <BarChart items={synth} height={210} format={(v) => v.toFixed(3)} />
         <Explain
           now={`${bold(METRICS[metric].label)}: ${bold(leader(synth))} is ${METRICS[metric].better === 'lower' ? 'lowest' : 'highest'}, and the gap between best and worst model is only ${bold(spread(synth).toFixed(3))}.`}
-          how={`${METRICS[metric].label} measures ${METRICS[metric].how}; ${METRICS[metric].better} is better. Orange is XGBoost, the model the Rust service evaluates. Whiskers (AUROC only) are 95 % intervals.`}
+          plain={`How good is each prediction method at spotting failing machines? Pick a score above: ${METRICS[metric].how}.`}
+          how={`${term(metric === 'auroc' ? 'AUROC' : metric === 'f1' ? 'F1' : metric === 'recall' ? 'recall' : metric === 'precision' ? 'precision' : 'Brier', METRICS[metric].label)} measures ${METRICS[metric].how}; ${METRICS[metric].better} is better. Orange is XGBoost, the method the Rust service runs. Thin whiskers (AUROC only) show the 95 % range of uncertainty.`}
           why="The four models are close on these data, so the choice between them rests on cost and interpretability as much as on accuracy. The synthetic fleet is a controlled test bed and shows the ceiling, not real-world performance." />
       </section>
       <section class="panel">
@@ -242,7 +273,8 @@
         <BarChart items={real} height={210} format={(v) => v.toFixed(3)} />
         <Explain
           now={`Real turbofan data, ${bold(METRICS[metric].label)}: ${bold(leader(real))} is ${METRICS[metric].better === 'lower' ? 'lowest' : 'highest'}; XGBoost scores ${bold(real.find((i) => i.label === 'XGBoost')?.value?.toFixed(3) ?? '–')}. Best-to-worst gap ${bold(spread(real).toFixed(3))}.`}
-          how="Same four models, same protocol, on the public dataset, with the metric chosen on the left. Compare the two panels: a model that moves up or down here transfers differently from simulation to real engines."
+          plain={`The same test on real jet-engine records instead of simulated ones. If a method scores much lower here, it works better on simulated data than on the real thing.`}
+          how={`Same four methods and same protocol on ${term('C-MAPSS', 'NASA’s real engine data')}, using the score chosen on the left. Compare the two panels to see whether a method holds up outside simulation.`}
           why="Real data is what makes the prediction claim credible; the systems results above then show what it costs to serve that model." />
       </section>
     </div>
@@ -257,6 +289,13 @@
   .primary { font-weight: 650; background: var(--accent); color: #fff; border-color: transparent; min-width: 96px; }
   .kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   .two { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+  .guide { display: grid; gap: 12px; }
+  .gh { display: flex; justify-content: space-between; gap: 12px; background: none; border: none; color: var(--text); font: inherit; padding: 0; text-align: left; cursor: pointer; }
+  .story { margin: 0; font-size: 14px; line-height: 1.6; max-width: 90ch; }
+  .terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 22px; margin: 0; }
+  .terms dt { font-weight: 650; font-size: 13px; }
+  .terms dd { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .guide :global(abbr.term) { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
   .banner { font-size: 13.5px; border-left: 4px solid var(--accent); }
   .ch { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
   h3 { margin: 0; font-size: 15px; }
