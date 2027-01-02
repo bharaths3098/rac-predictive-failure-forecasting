@@ -22,6 +22,6 @@ check() {  # label modeldir golden
   run "$label" java         18082 "$mdir" "$gold" java -jar "$ROOT/java_service/target/rac-java.jar" --bind 127.0.0.1:18082 --workers 2 --model "$exp"
 }
 check "xgb-synthetic" "$ROOT/models" "$ROOT/data/golden"
-[ -d "$ROOT/runs/cmapss_fd001/models" ] && check "xgb-cmapss" "$ROOT/runs/cmapss_fd001/models" "$ROOT/runs/cmapss_fd001/data/golden"
-[ -d "$ROOT/models_mlp" ] && check "mlp-synthetic" "$ROOT/models_mlp" "$ROOT/data/golden_mlp"
+[ -d "$ROOT/runs/cmapss_fd001/models" ] && [ -d "$ROOT/runs/cmapss_fd001/data/golden" ] && check "xgb-cmapss" "$ROOT/runs/cmapss_fd001/models" "$ROOT/runs/cmapss_fd001/data/golden"
+[ -d "$ROOT/models_mlp" ] && [ -d "$ROOT/data/golden_mlp" ] && check "mlp-synthetic" "$ROOT/models_mlp" "$ROOT/data/golden_mlp"
 exit $fail
