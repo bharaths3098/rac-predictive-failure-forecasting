@@ -1,0 +1,5 @@
+{
+ "test_auroc": 0.9769891002162305,
+ "rul_mae_all_windows": 15.286130905151367,
+ "params_per_net": 19585
+}

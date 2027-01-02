@@ -55,3 +55,11 @@ This file states plainly what the artefact does and does not establish.
 3. Add a Spring Boot or FastAPI variant to test sensitivity to the framework choice.
 4. Measure the Cassandra write path and the MQTT path under the same open-loop protocol.
 5. Build the equivalent React dashboard and measure the front end (bundle size, time to interactive, update cost).
+
+## Added in the second revision
+
+* **Host variation.** The host is a laptop whose clock falls from about 2.4 GHz to 1.2–1.6 GHz under sustained load on all eight threads; throughput is comparable only within a session, and the headline campaign reports the CPU cost per request in cycles next to requests per second. The performance power profile did not help in a pilot that was partly shared with other work. No campaign was run on a second machine or a cloud instance.
+* **SMT.** The 4 vCPU budget is two physical cores with both hardware threads; the speed-up from 2 to 4 vCPU mixes a doubling of threads with SMT sharing.
+* **Tuned Python.** Only the packages the untuned service already uses were used (no uvloop, orjson, compiled tree evaluators or ONNX runtime). Rust and Java were not tuned beyond their defaults.
+* **Python memory.** The peak memory of the untuned Python service at 4 vCPU differs between sessions (795 MB in the first two, 334 MB in the headline campaign) with the same code; cause not identified.
+* **Models.** Two model families (tree ensembles, small dense networks) on CPU; no larger or recurrent networks and no accelerators.

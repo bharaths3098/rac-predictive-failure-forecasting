@@ -1,0 +1,10 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+Session & Rust & Java & Python & Rust$\div$Java & Rust$\div$Python & Clock (GHz) & Rust cost \\
+ & \multicolumn{3}{c}{requests/s} & & & & (kcycles/req.) \\
+\midrule
+First campaign (fast number parser) & 68\,137 & 57\,399 & 5\,481 & 1.19 & 12.4 & -- & -- \\
+Repeat (exact parser) & 56\,509 & 43\,788 & 3\,981 & 1.29 & 14.2 & -- & -- \\
+Headline campaign (exact parser) & 55\,115 & 45\,807 & 4\,238 & 1.20 & 13.0 & 1.54 & 110 \\
+\bottomrule
+\end{tabular}

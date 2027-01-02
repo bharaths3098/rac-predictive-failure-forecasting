@@ -27,9 +27,11 @@ RES = Path(os.environ.get("RAC_RESULTS_DIR", ROOT / "results"))
 RAW = RES / "raw"
 OUT = RES / "summary"
 FIG = RES / "figures"
-SERVICES = ["rust", "python", "java"]
-COLORS = {"rust": "#d9480f", "python": "#2563eb", "java": "#15803d"}
-LABEL = {"rust": "Rust (Actix)", "python": "Python (aiohttp+XGBoost)", "java": "Java (Vert.x)"}
+SERVICES = ["rust", "python", "python-tuned", "java"]
+BASELINES = ("python", "python-tuned", "java")
+COLORS = {"rust": "#d9480f", "python": "#2563eb", "python-tuned": "#7aa6f8", "java": "#15803d"}
+LABEL = {"rust": "Rust (Actix)", "python": "Python (aiohttp+XGBoost)", "python-tuned": "Python tuned", "java": "Java (Vert.x)"}
+SHORT = {"rust": "Rust", "python": "Python", "python-tuned": "Python\ntuned", "java": "Java"}
 
 
 def burst_metrics(r: dict) -> dict:
@@ -84,11 +86,15 @@ def load_runs() -> pd.DataFrame:
                 "rss_idle_mb": res.get("idle_rss_mb", np.nan), "threads": res.get("threads_max", np.nan),
                 "loadgen_cpu": res.get("loadgen_avg_cpu_cores"), "startup_s": r.get("startup_ready_s", np.nan),
                 "restart_ready_s": (r.get("restart") or {}).get("service_ready_after_s", np.nan),
+                "clock_ghz": (r.get("clock_khz") or {}).get("mean", np.nan) / 1e6,
+                "probe_mops": (r.get("probe") or {}).get("mops", np.nan), "busy_before": r.get("cpu_busy_before", np.nan),
                 "file": str(f.relative_to(RAW)),
             })
     df = pd.DataFrame(rows)
     df["efficiency_rps_per_core"] = df["throughput_rps"] / df["cpu_cores"]
     df["efficiency_rps_per_gb"] = df["throughput_rps"] / (df["rss_peak_mb"] / 1024)
+    # CPU cycles per request (thousands): CPU time per request times the measured clock of the server's CPUs; independent of the host's clock drift
+    df["kcycles_per_req"] = df["cpu_cores"] / df["throughput_rps"] * df["clock_ghz"] * 1e6
     return df
 
 
@@ -121,7 +127,7 @@ def holm(pvals):
 
 
 METRICS = {
-    "capacity": ["throughput_rps", "cpu_cores", "rss_peak_mb", "efficiency_rps_per_core", "efficiency_rps_per_gb", "svc_p50_ms"],
+    "capacity": ["throughput_rps", "cpu_cores", "rss_peak_mb", "efficiency_rps_per_core", "efficiency_rps_per_gb", "svc_p50_ms", "kcycles_per_req", "clock_ghz", "probe_mops"],
     "steady": ["p50_ms", "p99_ms", "p999_ms", "max_ms", "cpu_cores", "rss_peak_mb", "throughput_rps", "timeouts"],
     "burst": ["p50_ms", "p99_ms", "p999_ms", "max_ms", "burst_peak_p99_ms", "burst_drain_s", "cpu_cores", "rss_peak_mb", "throughput_rps", "timeouts"],
     "fault": ["max_gap_s", "restart_ready_s", "p99_ms", "conn_errors", "timeouts", "throughput_rps", "rss_peak_mb"],
@@ -140,7 +146,7 @@ def summarize(df: pd.DataFrame):
                 rows.append({"stage": stage, "vcpus": v, "metric": m, "service": s, "n": len(x),
                              "median": float(np.median(x)), "mean": float(np.mean(x)), "sd": float(np.std(x, ddof=1)) if len(x) > 1 else np.nan,
                              "ci95_lo": lo, "ci95_hi": hi, "min": float(np.min(x)), "max": float(np.max(x))})
-            for other in ("python", "java"):
+            for other in BASELINES:
                 a = g[g.service == "rust"][m].dropna().to_numpy()
                 b = g[g.service == other][m].dropna().to_numpy()
                 if len(a) < 2 or len(b) < 2:
@@ -163,7 +169,7 @@ def summarize(df: pd.DataFrame):
                               "cliffs_delta_rust_minus_other": cliffs_delta(a, b), "n_rust": len(a), "n_other": len(b)})
     cdf = pd.DataFrame(comps)
     if len(cdf):
-        # Holm correction within the family of the two baseline comparisons of one metric at one budget
+        # Holm correction within the family of the baseline comparisons of one metric at one budget
         cdf["p_holm"] = np.nan
         for _, idx in cdf.groupby(["stage", "vcpus", "metric"]).groups.items():
             cdf.loc[idx, "p_holm"] = holm(cdf.loc[idx, "mannwhitney_p"].to_numpy())
@@ -189,6 +195,9 @@ def series_median(stage: str, vcpus: int):
     return out
 
 
+VC = [1, 2, 4]
+
+
 def figures(df: pd.DataFrame, summ: pd.DataFrame):
     import matplotlib
     matplotlib.use("Agg")
@@ -199,7 +208,8 @@ def figures(df: pd.DataFrame, summ: pd.DataFrame):
 
     def bars(ax, stage, metric, v, ylabel, log=False):
         sub = df[(df.stage == stage) & (df.vcpus == v)]
-        for i, s in enumerate(SERVICES):
+        present = [s for s in SERVICES if s in set(sub.service)]
+        for i, s in enumerate(present):
             x = sub[sub.service == s][metric].dropna()
             if x.empty:
                 continue
@@ -207,13 +217,13 @@ def figures(df: pd.DataFrame, summ: pd.DataFrame):
             med = float(np.median(x))
             ax.bar(i, med, color=COLORS[s], alpha=0.85, yerr=[[max(med - lo, 0)], [max(hi - med, 0)]], capsize=4)
             ax.scatter([i] * len(x), x, color="k", s=10, zorder=3)
-        ax.set_xticks(range(3), ["Rust", "Python", "Java"])
+        ax.set_xticks(range(len(present)), [SHORT[s] for s in present])
         ax.set_ylabel(ylabel)
         if log:
             ax.set_yscale("log")
         ax.grid(axis="y", alpha=0.3)
 
-    for v in (1, 4):
+    for v in VC:
         if not len(df[(df.stage == "capacity") & (df.vcpus == v)]):
             continue
         fig, ax = plt.subplots(1, 4, figsize=(15, 3.6))
@@ -225,7 +235,7 @@ def figures(df: pd.DataFrame, summ: pd.DataFrame):
         fig.tight_layout(); fig.savefig(FIG / f"bench_capacity_c{v}.png", dpi=150, bbox_inches="tight"); plt.close(fig)
 
     for stage in ("steady", "burst"):
-        for v in (1, 4):
+        for v in VC:
             sub = df[(df.stage == stage) & (df.vcpus == v)]
             if sub.empty:
                 continue
@@ -240,7 +250,7 @@ def figures(df: pd.DataFrame, summ: pd.DataFrame):
             bars(ax[2], stage, "timeouts", v, "count"); ax[2].set_title("Timeouts")
             fig.tight_layout(); fig.savefig(FIG / f"bench_{stage}_resources_c{v}.png", dpi=150, bbox_inches="tight"); plt.close(fig)
 
-    for v in (1, 4):
+    for v in VC:
         ser = series_median("burst", v)
         if ser:
             fig, ax = plt.subplots(figsize=(10, 3.8))
@@ -287,7 +297,7 @@ def main():
         "summary": json.loads(summ.to_json(orient="records")),
         "comparisons": json.loads(comps.to_json(orient="records")) if len(comps) else [],
         "runs": json.loads(df.drop(columns=["file"]).to_json(orient="records")),
-        "series": {f"{st}_c{v}": series_median(st, v) for st in ("burst", "fault") for v in (1, 4)},
+        "series": {f"{st}_c{v}": series_median(st, v) for st in ("burst", "fault") for v in (1, 2, 4)},
         "synthetic_fleet": True,
     }
     data["series"] = {k: v for k, v in data["series"].items() if v}

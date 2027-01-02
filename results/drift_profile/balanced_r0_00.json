@@ -1,0 +1,256 @@
+{
+ "config": {
+  "assets": 400,
+  "bad_frac": 0.05,
+  "burst_every_s": 10.0,
+  "burst_len_s": 2.0,
+  "burst_mult": 6.0,
+  "connections": 64,
+  "data": "/home/bharath/extra_storage/phd_project/data/synthetic/test.csv",
+  "duration_s": 10.0,
+  "profile": "saturate",
+  "rate": 0.0,
+  "reset_frac": 0.005,
+  "seed": 1000,
+  "targets": "http://127.0.0.1:19910",
+  "warmup_s": 4.0
+ },
+ "label": "profile-balanced-0-0",
+ "series": [
+  {
+   "err": 0,
+   "max_us": 7967,
+   "ok": 102628,
+   "p50_us": 639,
+   "p99_us": 1159,
+   "sent": 102692,
+   "t": 0
+  },
+  {
+   "err": 0,
+   "max_us": 7071,
+   "ok": 99160,
+   "p50_us": 627,
+   "p99_us": 1287,
+   "sent": 99160,
+   "t": 1
+  },
+  {
+   "err": 0,
+   "max_us": 3775,
+   "ok": 101276,
+   "p50_us": 627,
+   "p99_us": 839,
+   "sent": 101276,
+   "t": 2
+  },
+  {
+   "err": 0,
+   "max_us": 7167,
+   "ok": 98774,
+   "p50_us": 635,
+   "p99_us": 1151,
+   "sent": 98774,
+   "t": 3
+  },
+  {
+   "err": 0,
+   "max_us": 3887,
+   "ok": 98756,
+   "p50_us": 635,
+   "p99_us": 975,
+   "sent": 98756,
+   "t": 4
+  },
+  {
+   "err": 0,
+   "max_us": 3935,
+   "ok": 100477,
+   "p50_us": 635,
+   "p99_us": 831,
+   "sent": 100477,
+   "t": 5
+  },
+  {
+   "err": 0,
+   "max_us": 5439,
+   "ok": 99644,
+   "p50_us": 631,
+   "p99_us": 963,
+   "sent": 99644,
+   "t": 6
+  },
+  {
+   "err": 0,
+   "max_us": 5983,
+   "ok": 99315,
+   "p50_us": 635,
+   "p99_us": 979,
+   "sent": 99315,
+   "t": 7
+  },
+  {
+   "err": 0,
+   "max_us": 7935,
+   "ok": 91695,
+   "p50_us": 687,
+   "p99_us": 1207,
+   "sent": 91695,
+   "t": 8
+  },
+  {
+   "err": 0,
+   "max_us": 8063,
+   "ok": 90610,
+   "p50_us": 687,
+   "p99_us": 1479,
+   "sent": 90610,
+   "t": 9
+  },
+  {
+   "err": 0,
+   "max_us": 4127,
+   "ok": 99811,
+   "p50_us": 635,
+   "p99_us": 883,
+   "sent": 99811,
+   "t": 10
+  },
+  {
+   "err": 0,
+   "max_us": 2351,
+   "ok": 83731,
+   "p50_us": 703,
+   "p99_us": 1215,
+   "sent": 83731,
+   "t": 11
+  },
+  {
+   "err": 0,
+   "max_us": 6847,
+   "ok": 50796,
+   "p50_us": 1255,
+   "p99_us": 1775,
+   "sent": 50796,
+   "t": 12
+  },
+  {
+   "err": 0,
+   "max_us": 11839,
+   "ok": 46758,
+   "p50_us": 1295,
+   "p99_us": 3935,
+   "sent": 46758,
+   "t": 13
+  },
+  {
+   "err": 0,
+   "max_us": 6943,
+   "ok": 64,
+   "p50_us": 1479,
+   "p99_us": 6943,
+   "sent": 0,
+   "t": 14
+  }
+ ],
+ "start_unix": 1798821548.4623828,
+ "summary": {
+  "connection_errors": 0,
+  "expected_rejects": 0,
+  "forced_resets": 0,
+  "latency_from_intended_send": {
+   "count": 861593,
+   "max_us": 11815,
+   "mean_us": 742.0769551284618,
+   "min_us": 44,
+   "p50_us": 659,
+   "p90_us": 1164,
+   "p95_us": 1295,
+   "p999_us": 3725,
+   "p99_us": 1564
+  },
+  "latency_service": {
+   "count": 861593,
+   "max_us": 11815,
+   "mean_us": 742.0769551284618,
+   "min_us": 44,
+   "p50_us": 659,
+   "p90_us": 1164,
+   "p95_us": 1295,
+   "p999_us": 3725,
+   "p99_us": 1564
+  },
+  "max_success_gap_s": 0.0028289680000010975,
+  "measured_seconds": 10.0,
+  "offered_rps": null,
+  "ok": 861593,
+  "outage_gaps_s": [],
+  "sent": 861593,
+  "stale_connection_retries": 0,
+  "throughput_rps": 86159.3,
+  "timeouts": 0,
+  "unexpected_status": 0
+ },
+ "clock_khz": {
+  "mean": 2392099.24375,
+  "min": 1299996.5,
+  "max": 3020743.25,
+  "n": 40
+ },
+ "resources": {
+  "avg_cpu_cores": 3.92055158922092,
+  "cpu_seconds": 37.72,
+  "rss_mb_peak": 10.98046875,
+  "rss_mb_mean": 10.970016891891891,
+  "rss_mb_end": 10.98046875,
+  "threads_max": 6,
+  "samples": 37,
+  "loadgen_avg_cpu_cores": 1.4674618620759534,
+  "idle_rss_mb": 7.98828125,
+  "idle_threads": 6
+ },
+ "startup_ready_s": 0.018268823623657227,
+ "service": "rust",
+ "vcpus": 4,
+ "rep": 0,
+ "cpu_busy_before": 0.07587961000423904,
+ "probe": {
+  "mops": 1040.83,
+  "seconds": 0.9223,
+  "before": {
+   "mean_khz": 746445.0,
+   "pkg_temp_c": 56.0,
+   "rapl_uj": null,
+   "t": 1798821547.1721463,
+   "throttle_core": 3320.0,
+   "throttle_pkg": 2162.0
+  },
+  "after": {
+   "mean_khz": 2002636.5,
+   "pkg_temp_c": 72.0,
+   "rapl_uj": null,
+   "t": 1798821548.0977545,
+   "throttle_core": 3320.0,
+   "throttle_pkg": 2162.0
+  }
+ },
+ "machine_start": {
+  "mean_khz": 2002636.5,
+  "pkg_temp_c": 72.0,
+  "rapl_uj": null,
+  "t": 1798821548.097911,
+  "throttle_core": 3320.0,
+  "throttle_pkg": 2162.0
+ },
+ "machine_end": {
+  "mean_khz": 724466.5,
+  "pkg_temp_c": 62.0,
+  "rapl_uj": null,
+  "t": 1798821562.7061102,
+  "throttle_core": 3320.0,
+  "throttle_pkg": 2162.0
+ },
+ "user_touched": false,
+ "attempts": 1,
+ "power_profile": "balanced"
+}

@@ -1,0 +1,21 @@
+== power profile test (balanced against performance)
+[balanced r0 0] 86159 req/s clock=2.39 GHz probe=1040.83
+[balanced r0 1] 51832 req/s clock=1.51 GHz probe=1050.01
+[balanced r0 2] 55315 req/s clock=1.55 GHz probe=1015.83
+[balanced r0 3] 55786 req/s clock=1.57 GHz probe=1019.09
+[balanced r0 4] 55606 req/s clock=1.55 GHz probe=1025.14
+[balanced r0 5] 55444 req/s clock=1.54 GHz probe=1016.31
+[performance r0 0] 46096 req/s clock=1.39 GHz probe=720.95
+[performance r0 1] 39530 req/s clock=1.30 GHz probe=736.92
+[performance r0 2] 39328 req/s clock=1.32 GHz probe=723.9
+[performance r0 3] 38074 req/s clock=1.27 GHz probe=726.75
+[performance r0 4] 32530 req/s clock=1.21 GHz probe=673.76
+[performance r0 5] 31436 req/s clock=1.24 GHz probe=659.47
+[balanced r1 0] 40446 req/s clock=1.31 GHz probe=938.48
+[balanced r1 1] 40207 req/s clock=1.27 GHz probe=929.66
+[balanced r1 2] 38243 req/s clock=1.20 GHz probe=790.34
+[balanced r1 3] 37650 req/s clock=1.23 GHz probe=929.82
+[balanced r1 4] 31216 req/s clock=1.18 GHz probe=846.2
+[balanced r1 5] 40872 req/s clock=1.27 GHz probe=921.43
+[performance r1 0] 33282 req/s clock=1.26 GHz probe=575.5
+[performance r1 1] 38873 req/s clock=1.42 GHz probe=287.92

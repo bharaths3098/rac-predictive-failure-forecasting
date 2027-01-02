@@ -165,3 +165,26 @@ Run after the main campaign, in a separate session (the machine's capacity drift
 * **Services with the C-MAPSS model (4 vCPU, 5 runs).** Rust / Java / Python: capacity 76 441 / 63 834 / 5 849 req/s (Rust 13.1× Python, 1.20× Java), peak memory 11 / 292 / 796 MB, steady p99 2.12 / 2.15 / 4.62 ms, burst p99 2.2 / 2.2 / 292 ms. The ranking and ratios equal those of the synthetic model.
 * **Rust and Java near saturation (4 vCPU, offered 20 000–65 000 msg/s, 5 runs per cell, 256 connections).** Both have a median latency of 1.2–1.4 ms up to 40 000 msg/s; Rust's p99.9 is 1.6–1.8× lower (not significant after Holm correction over seven levels, smallest attainable p 0.056). Java queues from about 50 000 msg/s (87 % of its capacity; median latency 111 ms, 1.5 s at 55 000, 3.3 s at 60 000); Rust keeps a median ≤ 1.7 ms at 65 000 (95 % of capacity), with p99 of 125–138 ms at 60 000–65 000 from short stalls. Java's garbage collector paused 26–81 times per run for 73–161 ms in total (longest pause 5.4–17.6 ms) and does not explain the queueing. Isolated stalls of hundreds of milliseconds in single runs of both services (Java 40 000 msg/s: 519 ms p99; Rust 50 000: 205 ms) have no identified cause. No request was lost or timed out in any of the 70 runs.
 * **Repeat of the 4 vCPU campaign with the exact-float Rust build** (`scripts/rerun_exact.sh`, `results/campaign_exact/`, same offered loads, 5 runs per cell). Ratios reproduce: Rust 1.29× Java (1.07–1.50) and 14.2× Python (11.8–16.5) in capacity, memory 10.6 / 299.7 / 797.4 MB, steady p99 2.14 / 2.18 ms (Rust / Java), burst p99 2.18 / 2.24 ms, longest outage 0.006 / 0.61 / 1.13 s (Rust / Java / Python). The machine was 17–27 % slower in that session (cause not found; same governor), so capacities are 56 509 / 43 788 / 3 981 req/s, and the unchanged offered load was 84 % of Python's capacity (61 % in the first campaign): its steady and burst p99 (36 ms, 2 093 ms) are not comparable with the first campaign.
+
+## 12. Headline campaign and revision experiments (second revision)
+
+Generated from `results/campaign_v2/`, `results/mlp_service/`, `results/drift*/` with `bench/analyze.py`, `bench/key_numbers.py` and `paper/make_paper_assets.py`. Correctly rounded number parsing in Rust (the `exact-floats` feature, now the default), four services (Rust, Java, Python, Python tuned), balanced power profile, kernel 7.0.0-56, every run guarded (no keyboard or mouse input, CPU busy < 12 %, probe within 80 % of its recent 90th percentile); 0 of 220 runs touched, busy fraction before a run at most 0.09.
+
+| 4 vCPU (tree models) | Rust | Java | Python | Python tuned |
+|---|---|---|---|---|
+| Capacity (requests/s) | 55 115 | 45 807 | 4 238 | 14 007 |
+| Capacity at 1 vCPU | 33 045 | 27 047 | 2 289 | 9 814 |
+| CPU cost (thousand cycles per request) | 110 | 134 | 1 781 | 500 |
+| Peak memory (MB) | 11 | 296 | 334 | 186 |
+| Steady p99 (ms) at 2 540 msg/s | 2.23 | 2.38 | 4.60 | 2.92 |
+| Burst p99 (ms), base 1 060 msg/s ×6 | 2.33 | 2.58 | 23.0 | 3.24 |
+| Burst p99.9 (ms) | 2.65 | 10.3 | 31.9 | 4.93 |
+| Longest outage after SIGKILL (s) | 0.011 | 0.64 | 0.73 | 0.28 |
+
+Ratios (other ÷ Rust, 4 vCPU capacity; 95 % bootstrap interval): Java 0.83 (0.81–0.86), Python 0.077 (0.076–0.079), Python tuned 0.25 (0.25–0.26); Holm-adjusted p = 0.024 for all (Cliff's δ = 1).
+
+* **Tuned Python** (`python_service/server_tuned.py`): 4.3 / 3.9 / 3.3× the throughput of the untuned service at 1 / 2 / 4 vCPU (every tuned run above every untuned run). In-process, one message takes 156 µs untuned and 42 µs tuned; model evaluation 117 µs against 19 µs (`results/python_breakdown.json`).
+* **CPU budget** (1 / 2 / 4 vCPU, Rust): 33 045 / 44 552 / 55 115 requests/s; divided by the mean clock the speed-ups are 1.90 (two cores) and 2.70 (four vCPU = two cores with SMT).
+* **Second model family** (dense networks 87–128–64–1, test AUROC 0.977, RUL MAE 15.3 cycles, `models_mlp/`), 4 vCPU: Rust 47 305, Java 33 421, Python 8 261, Python tuned 13 693 requests/s (Rust 1.42× Java, 5.7× Python, 3.5× tuned).
+* **Host variation** (`results/drift_profile`, `results/drift`): in a pilot of 19 capacity runs the Rust capacity ranged 31 216–86 159 requests/s (CV 29 %), the mean clock 1.18–2.39 GHz (Spearman ρ = 0.93); the CPU cost per request was 114 thousand cycles (range 109–117, CV 2 %). The performance power profile did not raise the sustained clock (pilot, weak: median 1.27 GHz in 7 runs against 1.41 GHz in 12 balanced runs, machine partly shared). The fixed-work probe before a run predicted capacity only weakly (ρ = 0.38 in the second series of 16 runs).
+* **Sessions** (Rust ÷ Java, Rust ÷ Python): first campaign 1.19, 12.4; repeat with exact parser 1.29, 14.2; headline 1.20, 13.0. The peak memory of the untuned Python service was 795 MB in the first two and 334 MB in the headline campaign with unchanged code and packages (after a reboot into a newer kernel); the cause is unidentified.

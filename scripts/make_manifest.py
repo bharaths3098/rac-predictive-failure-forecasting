@@ -18,6 +18,9 @@ PATTERNS = [
     "results/ml_metrics.json", "results/burn_metrics.json", "runs/cmapss_fd001/models/*.json", "runs/cmapss_fd001/results/ml_metrics.json", "results/test_predictions.csv",
     "results/raw/plan.json", "results/raw/plan.initial.json", "results/raw/env.json",
     "results/raw/*/*[0-9].json", "results/summary/*.csv", "results/ml_compare/ml_compare.json", "results/stacks/summary.json", "results/stacks/static.json", "results/stacks/raw/*_r[0-9].json", "results/summary/queue_model.json", "results/parse_cost/raw/*_r[0-9].json", "results/campaign_exact/raw/*/*[0-9].json", "results/campaign_exact/summary/*.csv", "results/cmapss_service/raw/*/*[0-9].json", "results/overload/raw/*_r[0-9].json", "results/summary/extra*.csv", "results/summary/extra.json",
+    "models_mlp/*.json", "data/golden_mlp/*", "results/campaign_v2/raw/plan.json", "results/campaign_v2/raw/env.json", "results/campaign_v2/raw/*/*[0-9].json", "results/campaign_v2/summary/*.csv",
+    "results/mlp_service/raw/plan.json", "results/mlp_service/raw/env.json", "results/mlp_service/raw/*/*[0-9].json", "results/mlp_service/summary/*.csv",
+    "results/drift/*_[0-9][0-9].json", "results/drift/analysis.json", "results/drift_profile/*_[0-9][0-9].json", "results/drift_profile/analysis.json", "results/python_breakdown.json",
 ]
 MANIFEST = ROOT / "results" / "MANIFEST.sha256"
 

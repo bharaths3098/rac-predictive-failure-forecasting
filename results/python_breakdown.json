@@ -1,0 +1,9 @@
+{
+ "messages_per_pass": 200,
+ "reference_us_per_message": 156.21911999915028,
+ "tuned_us_per_message": 42.06882498692721,
+ "models_reference_us": 117.0497959998708,
+ "models_tuned_us": 18.80326399987098,
+ "json_loads_us": 3.4138900009565987,
+ "window_statistics_us": 16.08013333316194
+}

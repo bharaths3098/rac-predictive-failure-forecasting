@@ -34,6 +34,7 @@ import xgboost as xgb
 from aiohttp import web
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 N_STATS = 6
 
 
@@ -49,10 +50,16 @@ class Service:
         self.warn = meta["warn_threshold"]
         self.crit = meta["critical_threshold"]
         self.rul_cap = meta["rul_cap"]
-        self.clf = xgb.Booster(model_file=str(clf_path))
-        self.rul = xgb.Booster(model_file=str(rul_path))
-        for b in (self.clf, self.rul):
-            b.set_param({"nthread": 1})
+        if meta["classifier"].get("layers"):  # second model family: dense networks stored in the export itself
+            from mlp import MlpNet
+            self.pred_risk, self.pred_rul = MlpNet(meta["classifier"]), MlpNet(meta["rul"])
+        else:
+            self.clf = xgb.Booster(model_file=str(clf_path))
+            self.rul = xgb.Booster(model_file=str(rul_path))
+            for b in (self.clf, self.rul):
+                b.set_param({"nthread": 1})
+            self.pred_risk = lambda x: float(self.clf.inplace_predict(x)[0])
+            self.pred_rul = lambda x: float(self.rul.inplace_predict(x)[0])
         t = np.arange(self.window, dtype=np.float64)
         self.tc = t - t.mean()
         self.stt = float((self.tc**2).sum())
@@ -95,8 +102,8 @@ class Service:
             f[:, 5] = (self.tc @ dev) / self.stt
             feats[self.ns * N_STATS :] = op
             x = feats.reshape(1, -1)
-            risk = float(self.clf.inplace_predict(x)[0])
-            rul = float(min(max(float(self.rul.inplace_predict(x)[0]), 0.0), self.rul_cap))
+            risk = self.pred_risk(x)
+            rul = float(min(max(self.pred_rul(x), 0.0), self.rul_cap))
             alert = "critical" if risk >= self.crit else ("warn" if risk >= self.warn else "none")
             out = {"asset": asset, "cycle": cycle, "ready": True, "risk": risk, "rul": rul, "alert": alert}
         self.ok += 1

@@ -30,8 +30,10 @@ import harness as H  # noqa: E402
 import os
 RESULTS = Path(os.environ.get("RAC_RESULTS_DIR", H.ROOT / "results"))
 RAW = RESULTS / "raw"
-SERVICES = ["rust", "python", "java"]
+BASE_SERVICES = ["rust", "python", "java"]  # the offered loads are derived from the slowest of these
+SERVICES = os.environ.get("RAC_SERVICES", ",".join(BASE_SERVICES)).split(",")
 VCPUS = [int(v) for v in os.environ.get("RAC_VCPUS", "1,4").split(",")]
+OPEN_VCPUS = [int(v) for v in os.environ.get("RAC_VCPUS_OPEN", ",".join(map(str, VCPUS))).split(",")]  # budgets of the open-loop stages
 
 
 def plan_path():
@@ -73,7 +75,7 @@ def capacity(a, counter):
     # offered loads: fractions of the slowest service at each budget
     plan["rates"] = {}
     for v in VCPUS:
-        slow = min(out[str(v)].values())
+        slow = min(out[str(v)][b] for b in BASE_SERVICES)
         plan["rates"][str(v)] = {
             "slowest_capacity": slow,
             "steady": round(0.60 * slow, -1),
@@ -88,7 +90,7 @@ def open_loop(stage, profile, a, counter):
     plan = load_plan()
     if "rates" not in plan:
         sys.exit("run the capacity stage first")
-    vcpus = [4] if stage == "fault" else VCPUS
+    vcpus = [4] if stage == "fault" else OPEN_VCPUS
     for rep in range(a.reps):
         cells = [(s, v) for s in SERVICES for v in vcpus]
         random.Random(200 + rep + len(stage)).shuffle(cells)

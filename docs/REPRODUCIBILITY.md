@@ -100,7 +100,8 @@ Results on the real benchmarks must be added as new, separately labelled result 
 ## 6. Supplementary experiments
 
 ```bash
-cargo build --release -p rac-server --features exact-floats --target-dir ~/.cache/rac-target-exact   # correctly rounded float parsing
+# since the second revision exact-floats is a default feature of rac-server; the fast parser of the first campaign is
+#   cargo build --release -p rac-server --no-default-features --features mqtt --target-dir ~/.cache/rac-target-fast
 scripts/extra_experiments.sh        # parse cost, services with the C-MAPSS model, overload ramp (about 70 min; machine idle)
 python bench/analyze_extra.py       # results/summary/extra*.csv|json, results/figures/overload.png, paper/tables/{parse,cmapss_service,overload}.tex
 ```
@@ -108,3 +109,29 @@ python bench/analyze_extra.py       # results/summary/extra*.csv|json, results/f
 `bench/harness.py` accepts `RAC_MODEL_DIR`, `RAC_DATA_CSV`, `RAC_JAVA_EXTRA`, `RAC_RUST_SERVER` and `RAC_MAX_BUSY` (wait until the machine is that idle before each run); defaults reproduce the main campaign. Quiet-machine readings are stored as `cpu_busy_before` in every run file.
 
 `scripts/rerun_exact.sh` repeats the complete 4 vCPU campaign with the exact-float Rust build into `results/campaign_exact/` (about 1 hour); analyse with `RAC_RESULTS_DIR=$PWD/results/campaign_exact python bench/analyze.py`.
+
+## 7. Headline campaign and revision experiments (second revision)
+
+Build and check everything first (Rust builds with correctly rounded number parsing by default; Java: `~/.cache/maven/apache-maven-3.9.9/bin/mvn -q -o -Dmaven.repo.local=$HOME/.cache/m2 -DskipTests package` or `make java`):
+
+```bash
+python ml/train_mlp_serving.py --data data/synthetic --out .    # second model family: models_mlp/export.json, data/golden_mlp/ (about 5 min, multi-threaded)
+scripts/conformance.sh                                        # 4 services x 3 models (XGBoost synthetic, XGBoost C-MAPSS, dense networks) must all PASS
+```
+
+`scripts/campaign_v2.sh` runs the headline campaign (about 3.5 hours): four services (Rust, Python, Python tuned, Java), capacity at 1, 2 and 4 vCPU, steady and burst at 1 and 4 vCPU, the fault test at 4 vCPU, five runs per cell, then capacity, steady and burst with the dense networks at 4 vCPU. Results go to `results/campaign_v2/` and `results/mlp_service/`. `scripts/start_after.sh 01:00 scripts/campaign_v2.sh` starts it at a given time.
+
+What the harness adds (all optional, enabled by environment variables, recorded in every run file):
+
+| variable | effect |
+|---|---|
+| `RAC_CALIBRATE=1` | fixed-work CPU probe (`bench/tools/calib.rs`, compiled to `~/.cache/rac-calib`) before every run, package temperature, throttle counters, and the clock of the server's CPUs at 4 Hz during the run (`clock_khz`) |
+| `RAC_PROBE_GATE=0.8` | wait until the probe reaches 80 % of the recent 90th percentile before starting a run |
+| `RAC_WAIT_IDLE_S=90` | start a run only after the user has not touched keyboard or mouse for 90 s (GNOME idle monitor); a run during which input occurred is repeated up to three times and flagged `user_touched` |
+| `RAC_MAX_BUSY`, `RAC_QUIET_TIMEOUT_S` | wait until less than this fraction of CPU time is busy (up to the timeout) |
+| `RAC_MAX_TEMP_C=88` | no run starts while the package is hotter than this |
+| `RAC_SERVICES`, `RAC_VCPUS`, `RAC_VCPUS_OPEN` | services and CPU budgets (2 vCPU = cpus 0,1: two physical cores without SMT siblings) |
+
+Host-variation experiments: `bench/run_drift.py` (two series of Rust capacity runs with probe), `bench/run_profile_test.py` (balanced against performance power profile; needs `powerprofilesctl`), analysis `bench/analyze_drift.py` -> `results/drift*/analysis.json` and `paper/figures/drift.png`.
+
+Analysis of the headline campaign: `RAC_RESULTS_DIR=$PWD/results/campaign_v2 python bench/analyze.py`, and the same for `results/mlp_service`; then `python paper/make_paper_assets.py`.

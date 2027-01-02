@@ -6,9 +6,10 @@ license.workspace = true
 description = "Actix Web service: ingestion, windowed features, Burn-free tree inference, live API"
 
 [features]
-default = ["mqtt"]
+default = ["mqtt", "exact-floats"]
 mqtt = ["dep:rumqttc"]
-# correctly rounded float parsing (serde_json by default may differ from the correctly rounded value by one unit in the last place)
+# correctly rounded float parsing, on by default: the default number parser of serde_json may differ from the correctly rounded value by one unit in the last place
+# (build with --no-default-features --features mqtt for the fast parser that the first measurement campaign used)
 exact-floats = ["serde_json/float_roundtrip"]
 
 [dependencies]

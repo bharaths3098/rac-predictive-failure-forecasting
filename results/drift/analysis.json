@@ -1,0 +1,258 @@
+{
+ "n_runs": 16,
+ "capacity_rps": {
+  "min": 19939.4,
+  "median": 40078.7,
+  "max": 56812.3,
+  "cv": 0.19317594510719036
+ },
+ "probe_mops": {
+  "min": 521.62,
+  "median": 841.12,
+  "max": 957.2,
+  "cv": 0.1826043701724395
+ },
+ "capacity_over_probe": {
+  "median": 54.53355373428383,
+  "cv": 0.24922815579772872
+ },
+ "spearman_capacity_probe": [
+  0.38235294117647056,
+  0.14385924954389048
+ ],
+ "spearman_capacity_temp_before": [
+  -0.34196676336690934,
+  0.19483164882071027
+ ],
+ "spearman_capacity_clock": [
+  0.09411764705882353,
+  0.7288144270239807
+ ],
+ "max_over_min_capacity": 2.8492482221130024,
+ "max_over_min_probe": 1.8350523369502705,
+ "by_kind": {
+  "cool": {
+   "n": 4,
+   "median_rps": 42615.75,
+   "median_probe": 941.69
+  },
+  "sustained": {
+   "n": 12,
+   "median_rps": 40078.7,
+   "median_probe": 746.06
+  }
+ },
+ "rows": [
+  {
+   "run": "cool_00",
+   "kind": "cool",
+   "rps": 47601.3,
+   "probe": 956.74,
+   "khz_probe": 1.699036,
+   "temp_before": 60.0,
+   "temp_end": 62.0,
+   "busy": 0.15986394557823125,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "cool_01",
+   "kind": "cool",
+   "rps": 56812.3,
+   "probe": 957.2,
+   "khz_probe": 2.537999125,
+   "temp_before": 58.0,
+   "temp_end": 62.0,
+   "busy": 0.12361937128292266,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "cool_02",
+   "kind": "cool",
+   "rps": 19939.4,
+   "probe": 926.64,
+   "khz_probe": 1.68349825,
+   "temp_before": 61.0,
+   "temp_end": 65.0,
+   "busy": 0.13531914893617025,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "cool_03",
+   "kind": "cool",
+   "rps": 37630.2,
+   "probe": 681.1,
+   "khz_probe": 2.05035575,
+   "temp_before": 66.0,
+   "temp_end": 62.0,
+   "busy": 0.14104193138500631,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_00",
+   "kind": "sustained",
+   "rps": 46166.8,
+   "probe": 936.22,
+   "khz_probe": 3.37620425,
+   "temp_before": 67.0,
+   "temp_end": 61.0,
+   "busy": 0.24371538133787818,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_01",
+   "kind": "sustained",
+   "rps": 41460.0,
+   "probe": 521.62,
+   "khz_probe": 1.21451175,
+   "temp_before": 67.0,
+   "temp_end": 61.0,
+   "busy": 0.23569309029249685,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_02",
+   "kind": "sustained",
+   "rps": 46495.2,
+   "probe": 791.97,
+   "khz_probe": 1.95923975,
+   "temp_before": 61.0,
+   "temp_end": 62.0,
+   "busy": 0.18755328218243816,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_03",
+   "kind": "sustained",
+   "rps": 38577.7,
+   "probe": 700.15,
+   "khz_probe": 1.81777825,
+   "temp_before": 62.0,
+   "temp_end": 62.0,
+   "busy": 0.19235668789808913,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_04",
+   "kind": "sustained",
+   "rps": 41506.5,
+   "probe": 661.77,
+   "khz_probe": 1.088259375,
+   "temp_before": 62.0,
+   "temp_end": 61.0,
+   "busy": 0.17254568635784107,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_05",
+   "kind": "sustained",
+   "rps": 37896.7,
+   "probe": 926.55,
+   "khz_probe": 1.4190015,
+   "temp_before": 61.0,
+   "temp_end": 62.0,
+   "busy": 0.13829787234042556,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_06",
+   "kind": "sustained",
+   "rps": 32731.4,
+   "probe": 890.27,
+   "khz_probe": 1.84200875,
+   "temp_before": 63.0,
+   "temp_end": 62.0,
+   "busy": 0.15937101572460688,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_07",
+   "kind": "sustained",
+   "rps": 44179.9,
+   "probe": 950.13,
+   "khz_probe": 1.50991475,
+   "temp_before": 61.0,
+   "temp_end": 61.0,
+   "busy": 0.11556503198294243,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_08",
+   "kind": "sustained",
+   "rps": 40429.7,
+   "probe": 929.73,
+   "khz_probe": 1.411514875,
+   "temp_before": 60.0,
+   "temp_end": 62.0,
+   "busy": 0.12122501063377289,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_09",
+   "kind": "sustained",
+   "rps": 36835.8,
+   "probe": 682.55,
+   "khz_probe": 1.799669625,
+   "temp_before": 62.0,
+   "temp_end": 62.0,
+   "busy": 0.1572700296735905,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_10",
+   "kind": "sustained",
+   "rps": 39727.7,
+   "probe": 669.46,
+   "khz_probe": 1.189847375,
+   "temp_before": 62.0,
+   "temp_end": 62.0,
+   "busy": 0.19005102040816324,
+   "throttle_delta": 0.0,
+   "watts": null
+  },
+  {
+   "run": "sustained_11",
+   "kind": "sustained",
+   "rps": 39535.1,
+   "probe": 649.26,
+   "khz_probe": 1.5968,
+   "temp_before": 61.0,
+   "temp_end": 62.0,
+   "busy": 0.19923696481559983,
+   "throttle_delta": 0.0,
+   "watts": null
+  }
+ ],
+ "pilot": {
+  "n": 19,
+  "spearman_capacity_clock": 0.9333333333333333,
+  "kcycles_per_req": {
+   "median": 113.60914362412979,
+   "min": 108.84894018008762,
+   "max": 117.27436192191787,
+   "cv": 0.022422286012537433
+  },
+  "capacity_cv": 0.29469871069680414,
+  "capacity_range": [
+   31215.6,
+   86159.3
+  ],
+  "clock_range": [
+   1.1766488397435897,
+   2.3920992437499997
+  ]
+ }
+}

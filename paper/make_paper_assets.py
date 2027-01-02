@@ -14,8 +14,11 @@ F = ROOT / "paper" / "figures"
 T.mkdir(parents=True, exist_ok=True)
 F.mkdir(parents=True, exist_ok=True)
 
-SUM = list(csv.DictReader(open(ROOT / "results/summary/summary.csv")))
-COMP = list(csv.DictReader(open(ROOT / "results/summary/comparisons.csv")))
+# headline campaign: four services, exact number parsing; the first campaign (results/summary) is reported as a separate session
+HEAD = ROOT / "results/campaign_v2/summary" if (ROOT / "results/campaign_v2/summary/summary.csv").exists() else ROOT / "results/summary"
+SUM = list(csv.DictReader(open(HEAD / "summary.csv")))
+COMP = list(csv.DictReader(open(HEAD / "comparisons.csv")))
+SERV = ["rust", "java", "python", "python-tuned"]
 
 
 def sv(stage, v, metric, svc):
@@ -33,14 +36,15 @@ def write(name, body):
 
 
 # ---- Table: services, 4 vCPU -------------------------------------------------------------------------------------------
-rows = [("capacity", "throughput_rps", "Saturation throughput (requests/s)", 0, True), ("capacity", "rss_peak_mb", "Peak resident memory (MB)", 0, False),
+rows = [("capacity", "throughput_rps", "Saturation throughput (requests/s)", 0, True), ("capacity", "kcycles_per_req", "CPU cost per request (thousand cycles)", 0, True),
+        ("capacity", "rss_peak_mb", "Peak resident memory (MB)", 0, False),
         ("steady", "p50_ms", "Steady load, p50 latency (ms)", 2, False), ("steady", "p99_ms", "Steady load, p99 latency (ms)", 2, False),
         ("steady", "cpu_cores", "Steady load, CPU (cores)", 2, False), ("burst", "p99_ms", "Burst load, p99 latency (ms)", 1, False),
         ("burst", "p999_ms", "Burst load, p99.9 latency (ms)", 1, False), ("fault", "max_gap_s", "Longest interval without a response after SIGKILL (s)", 2, False)]
-b = ["\\begin{tabular}{lrrr}", "\\toprule", "Measure & Rust & Java & Python \\\\", "\\midrule"]
+b = ["\\begin{tabular}{lrrrr}", "\\toprule", "Measure & Rust & Java & Python & Python, tuned \\\\", "\\midrule"]
 for st, m, lab, d, th in rows:
     cells = []
-    for s in ("rust", "java", "python"):
+    for s in SERV:
         t = sv(st, 4, m, s)
         cells.append(fmt(t, d, th) if t else "--")
     b.append(f"{lab} & " + " & ".join(cells) + " \\\\")
@@ -48,12 +52,82 @@ b += ["\\bottomrule", "\\end{tabular}"]
 write("services", "\n".join(b))
 
 # ---- Table: services 1 vCPU (capacity only) -------------------------------------------------------------------------
-b = ["\\begin{tabular}{lrrr}", "\\toprule", "Measure (1 vCPU) & Rust & Java & Python \\\\", "\\midrule"]
+b = ["\\begin{tabular}{lrrrr}", "\\toprule", "Measure (1 vCPU) & Rust & Java & Python & Python, tuned \\\\", "\\midrule"]
 for st, m, lab, d, th in rows[:6]:
-    cells = [fmt(sv(st, 1, m, s), d, th) for s in ("rust", "java", "python")]
+    cells = [fmt(sv(st, 1, m, s), d, th) if sv(st, 1, m, s) else "--" for s in SERV]
     b.append(f"{lab} & " + " & ".join(cells) + " \\\\")
 b += ["\\bottomrule", "\\end{tabular}"]
 write("services1", "\n".join(b))
+
+# ---- Table: capacity against CPU budget -------------------------------------------------------------------------------
+def med(stage, v, m, svc):
+    t = sv(stage, v, m, svc)
+    return t[0] if t else None
+
+
+b = ["\\begin{tabular}{lrrrrrrr}", "\\toprule", " & \\multicolumn{3}{c}{Requests per second} & \\multicolumn{2}{c}{Speed-up} & \\multicolumn{2}{c}{Speed-up per GHz} \\\\",
+     "\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}\\cmidrule(lr){7-8}", "Service & 1 vCPU & 2 vCPU & 4 vCPU & 2 & 4 & 2 & 4 \\\\", "\\midrule"]
+names = {"rust": "Rust", "java": "Java", "python": "Python", "python-tuned": "Python, tuned"}
+num = lambda x: f"{x:,.0f}".replace(",", "\\,")
+for s_ in SERV:
+    m = [med("capacity", v, "throughput_rps", s_) for v in (1, 2, 4)]
+    c = [med("capacity", v, "clock_ghz", s_) for v in (1, 2, 4)]
+    if None in m or None in c:
+        continue
+    g = [m[i] / c[i] for i in range(3)]
+    b.append(f"{names[s_]} & {num(m[0])} & {num(m[1])} & {num(m[2])} & {m[1] / m[0]:.2f} & {m[2] / m[0]:.2f} & {g[1] / g[0]:.2f} & {g[2] / g[0]:.2f} \\\\")
+b += ["\\bottomrule", "\\end{tabular}"]
+write("scaling", "\n".join(b))
+
+# ---- Table: second model family ---------------------------------------------------------------------------------------
+MLP = ROOT / "results/mlp_service/summary/summary.csv"
+if MLP.exists():
+    msum = list(csv.DictReader(open(MLP)))
+
+    def mv(stage, m, svc):
+        r = [x for x in msum if x["stage"] == stage and x["vcpus"] == "4" and x["metric"] == m and x["service"] == svc]
+        return float(r[0]["median"]) if r else None
+
+    mrows = [("capacity", "throughput_rps", "Saturation throughput (requests/s)", 0, True), ("capacity", "kcycles_per_req", "CPU cost per request (thousand cycles)", 0, True),
+             ("capacity", "rss_peak_mb", "Peak resident memory (MB)", 0, False), ("steady", "p99_ms", "Steady load, p99 latency (ms)", 2, False),
+             ("burst", "p99_ms", "Burst load, p99 latency (ms)", 1, False)]
+    b = ["\\begin{tabular}{lrrrr}", "\\toprule", "Measure (dense networks, 4 vCPU) & Rust & Java & Python & Python, tuned \\\\", "\\midrule"]
+    for st, m, lab, d, th in mrows:
+        cells = []
+        for s_ in SERV:
+            v = mv(st, m, s_)
+            cells.append("--" if v is None else (f"{v:,.{d}f}".replace(",", "\\,") if th else f"{v:.{d}f}"))
+        b.append(f"{lab} & " + " & ".join(cells) + " \\\\")
+    b += ["\\bottomrule", "\\end{tabular}"]
+    write("mlp_service", "\n".join(b))
+
+# ---- Table: three measurement sessions --------------------------------------------------------------------------------
+def load_sum(path):
+    f = ROOT / path
+    return list(csv.DictReader(open(f))) if f.exists() else None
+
+
+SESS = [("First campaign (fast number parser)", "results/summary/summary.csv"), ("Repeat (exact parser)", "results/campaign_exact/summary/summary.csv"),
+        ("Headline campaign (exact parser)", "results/campaign_v2/summary/summary.csv")]
+
+
+def cap(rows_, stage, v, m, svc):
+    r = [x for x in rows_ if x["stage"] == stage and x["vcpus"] == str(v) and x["metric"] == m and x["service"] == svc]
+    return float(r[0]["median"]) if r else None
+
+
+b = ["\\begin{tabular}{lrrrrrrr}", "\\toprule", "Session & Rust & Java & Python & Rust$\\div$Java & Rust$\\div$Python & Clock (GHz) & Rust cost \\\\",
+     " & \\multicolumn{3}{c}{requests/s} & & & & (kcycles/req.) \\\\", "\\midrule"]
+for name, path in SESS:
+    rows_ = load_sum(path)
+    if not rows_:
+        continue
+    r_, j_, p_ = (cap(rows_, "capacity", 4, "throughput_rps", s_) for s_ in ("rust", "java", "python"))
+    ck = cap(rows_, "capacity", 4, "clock_ghz", "rust")
+    kc = cap(rows_, "capacity", 4, "kcycles_per_req", "rust")
+    b.append(f"{name} & {r_:,.0f} & {j_:,.0f} & {p_:,.0f} & {r_ / j_:.2f} & {r_ / p_:.1f} & {('%.2f' % ck) if ck else '--'} & {('%.0f' % kc) if kc else '--'} \\\\".replace(",", "\\,"))
+b += ["\\bottomrule", "\\end{tabular}"]
+write("sessions", "\n".join(b))
 
 # ---- Table: forecasting -----------------------------------------------------------------------------------------------
 syn = json.loads((ROOT / "results/ml_metrics.json").read_text())
@@ -112,6 +186,10 @@ write("mlcompare", "\n".join(b))
 
 for src, dst in (("bench_capacity_c4.png", "capacity.png"), ("bench_burst_timeline_c4.png", "burst.png"), ("bench_fault_timeline.png", "fault.png"),
                  ("mlcompare_overview.png", "mlcompare.png"), ("stacks_overview.png", "stacks.png")):
-    if (ROOT / "results/figures" / src).exists():
-        shutil.copy2(ROOT / "results/figures" / src, F / dst)
+    for base in (ROOT / "results/campaign_v2/figures", ROOT / "results/figures"):  # service figures come from the headline campaign
+        if src.startswith("bench_") and not base.parent.name == "campaign_v2":
+            continue
+        if (base / src).exists():
+            shutil.copy2(base / src, F / dst)
+            break
 print("tables:", sorted(p.name for p in T.glob("*.tex")))

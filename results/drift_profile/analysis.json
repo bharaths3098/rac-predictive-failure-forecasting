@@ -1,0 +1,187 @@
+{
+ "balanced": {
+  "n": 12,
+  "median_rps": 46351.55,
+  "min": 31215.6,
+  "max": 86159.3,
+  "cv": 0.29709062274707754,
+  "median_clock_ghz": 1.4131412083333332,
+  "median_probe": 977.155
+ },
+ "performance": {
+  "n": 8,
+  "median_rps": 38473.45,
+  "min": 31435.9,
+  "max": 46095.6,
+  "cv": 0.12894147110170387,
+  "median_clock_ghz": 1.2820555897435897,
+  "median_probe": 697.355
+ },
+ "mannwhitney_p": 0.03142017940779551,
+ "spearman_rps_clock": [
+  0.9112781954887217,
+  2.336013177330961e-08
+ ],
+ "rows": [
+  {
+   "profile": "balanced",
+   "run": "balanced_r0_00",
+   "rps": 86159.3,
+   "clock_ghz": 2.3920992437499997,
+   "probe": 1040.83,
+   "cpu": 3.92055158922092
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r0_01",
+   "rps": 51831.6,
+   "clock_ghz": 1.5128212051282053,
+   "probe": 1050.01,
+   "cpu": 3.799194903996063
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r0_02",
+   "rps": 55315.2,
+   "clock_ghz": 1.5512805,
+   "probe": 1015.83,
+   "cpu": 3.925249376885335
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r0_03",
+   "rps": 55785.8,
+   "clock_ghz": 1.569994375,
+   "probe": 1019.09,
+   "cpu": 3.910946042031439
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r0_04",
+   "rps": 55605.9,
+   "clock_ghz": 1.553846858974359,
+   "probe": 1025.14,
+   "cpu": 3.9242866531155842
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r0_05",
+   "rps": 55443.5,
+   "clock_ghz": 1.5430579743589743,
+   "probe": 1016.31,
+   "cpu": 3.929185764810948
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r1_00",
+   "rps": 40446.3,
+   "clock_ghz": 1.3134612115384614,
+   "probe": 938.48,
+   "cpu": 3.4644408693927766
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r1_01",
+   "rps": 40207.4,
+   "clock_ghz": 1.2717962243589742,
+   "probe": 929.66,
+   "cpu": 3.6262257435855814
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r1_02",
+   "rps": 38242.6,
+   "clock_ghz": 1.1961955641025641,
+   "probe": 790.34,
+   "cpu": 3.6361148649658857
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r1_03",
+   "rps": 37649.6,
+   "clock_ghz": 1.2333335384615385,
+   "probe": 929.82,
+   "cpu": 3.4928338723132146
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r1_04",
+   "rps": 31215.6,
+   "clock_ghz": 1.1766488397435897,
+   "probe": 846.2,
+   "cpu": 3.0934543385348285
+  },
+  {
+   "profile": "balanced",
+   "run": "balanced_r1_05",
+   "rps": 40871.5,
+   "clock_ghz": 1.2692300705128206,
+   "probe": 921.43,
+   "cpu": 3.658419558053417
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r0_00",
+   "rps": 46095.6,
+   "clock_ghz": 1.3850069624999999,
+   "probe": 720.95,
+   "cpu": 3.8094707706728963
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r0_01",
+   "rps": 39530.5,
+   "clock_ghz": 1.2974440448717948,
+   "probe": 736.92,
+   "cpu": 3.423824586651164
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r0_02",
+   "rps": 39327.9,
+   "clock_ghz": 1.317947064102564,
+   "probe": 723.9,
+   "cpu": 3.3742887909793993
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r0_03",
+   "rps": 38073.8,
+   "clock_ghz": 1.2666671346153846,
+   "probe": 726.75,
+   "cpu": 3.4255186244318723
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r0_04",
+   "rps": 32530.5,
+   "clock_ghz": 1.2076925833333332,
+   "probe": 673.76,
+   "cpu": 3.10201739401867
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r0_05",
+   "rps": 31435.9,
+   "clock_ghz": 1.2384605448717947,
+   "probe": 659.47,
+   "cpu": 2.9767804305165466
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r1_00",
+   "rps": 33281.9,
+   "clock_ghz": 1.26249895,
+   "probe": 575.5,
+   "cpu": 3.047534689811757
+  },
+  {
+   "profile": "performance",
+   "run": "performance_r1_01",
+   "rps": 38873.1,
+   "clock_ghz": 1.41785016875,
+   "probe": 287.92,
+   "cpu": 3.0414634146950292
+  }
+ ]
+}

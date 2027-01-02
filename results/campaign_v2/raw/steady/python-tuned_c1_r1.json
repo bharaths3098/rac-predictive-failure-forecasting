@@ -1,0 +1,356 @@
+{
+ "config": {
+  "assets": 400,
+  "bad_frac": 0.05,
+  "burst_every_s": 10.0,
+  "burst_len_s": 2.0,
+  "burst_mult": 6.0,
+  "connections": 64,
+  "data": "/home/bharath/extra_storage/phd_project/data/synthetic/test.csv",
+  "duration_s": 20.0,
+  "profile": "steady",
+  "rate": 1370.0,
+  "reset_frac": 0.005,
+  "seed": 1001,
+  "targets": "http://127.0.0.1:19260",
+  "warmup_s": 6.0
+ },
+ "label": "python-tuned-c1-steady-r1",
+ "series": [
+  {
+   "err": 0,
+   "max_us": 2575,
+   "ok": 1378,
+   "p50_us": 1303,
+   "p99_us": 2351,
+   "sent": 1381,
+   "t": 0
+  },
+  {
+   "err": 0,
+   "max_us": 2703,
+   "ok": 1366,
+   "p50_us": 1311,
+   "p99_us": 2351,
+   "sent": 1366,
+   "t": 1
+  },
+  {
+   "err": 0,
+   "max_us": 2927,
+   "ok": 1368,
+   "p50_us": 1295,
+   "p99_us": 2303,
+   "sent": 1368,
+   "t": 2
+  },
+  {
+   "err": 0,
+   "max_us": 2559,
+   "ok": 1362,
+   "p50_us": 1319,
+   "p99_us": 2367,
+   "sent": 1360,
+   "t": 3
+  },
+  {
+   "err": 0,
+   "max_us": 2703,
+   "ok": 1381,
+   "p50_us": 1271,
+   "p99_us": 2383,
+   "sent": 1381,
+   "t": 4
+  },
+  {
+   "err": 0,
+   "max_us": 2751,
+   "ok": 1371,
+   "p50_us": 1279,
+   "p99_us": 2367,
+   "sent": 1371,
+   "t": 5
+  },
+  {
+   "err": 0,
+   "max_us": 2479,
+   "ok": 1365,
+   "p50_us": 1327,
+   "p99_us": 2367,
+   "sent": 1366,
+   "t": 6
+  },
+  {
+   "err": 0,
+   "max_us": 2943,
+   "ok": 1376,
+   "p50_us": 1287,
+   "p99_us": 2335,
+   "sent": 1374,
+   "t": 7
+  },
+  {
+   "err": 0,
+   "max_us": 4511,
+   "ok": 1365,
+   "p50_us": 1471,
+   "p99_us": 3119,
+   "sent": 1365,
+   "t": 8
+  },
+  {
+   "err": 0,
+   "max_us": 3903,
+   "ok": 1369,
+   "p50_us": 1671,
+   "p99_us": 3231,
+   "sent": 1370,
+   "t": 9
+  },
+  {
+   "err": 0,
+   "max_us": 4031,
+   "ok": 1365,
+   "p50_us": 1623,
+   "p99_us": 3327,
+   "sent": 1364,
+   "t": 10
+  },
+  {
+   "err": 0,
+   "max_us": 4223,
+   "ok": 1378,
+   "p50_us": 1591,
+   "p99_us": 3135,
+   "sent": 1381,
+   "t": 11
+  },
+  {
+   "err": 0,
+   "max_us": 3775,
+   "ok": 1372,
+   "p50_us": 1655,
+   "p99_us": 3087,
+   "sent": 1370,
+   "t": 12
+  },
+  {
+   "err": 0,
+   "max_us": 4047,
+   "ok": 1368,
+   "p50_us": 1599,
+   "p99_us": 3071,
+   "sent": 1369,
+   "t": 13
+  },
+  {
+   "err": 0,
+   "max_us": 3855,
+   "ok": 1373,
+   "p50_us": 1631,
+   "p99_us": 3023,
+   "sent": 1374,
+   "t": 14
+  },
+  {
+   "err": 0,
+   "max_us": 3519,
+   "ok": 1367,
+   "p50_us": 1615,
+   "p99_us": 3007,
+   "sent": 1365,
+   "t": 15
+  },
+  {
+   "err": 0,
+   "max_us": 4159,
+   "ok": 1363,
+   "p50_us": 1575,
+   "p99_us": 2991,
+   "sent": 1368,
+   "t": 16
+  },
+  {
+   "err": 0,
+   "max_us": 4767,
+   "ok": 1370,
+   "p50_us": 1607,
+   "p99_us": 3199,
+   "sent": 1366,
+   "t": 17
+  },
+  {
+   "err": 0,
+   "max_us": 3871,
+   "ok": 1374,
+   "p50_us": 1655,
+   "p99_us": 3247,
+   "sent": 1374,
+   "t": 18
+  },
+  {
+   "err": 0,
+   "max_us": 5919,
+   "ok": 1376,
+   "p50_us": 1639,
+   "p99_us": 3663,
+   "sent": 1376,
+   "t": 19
+  },
+  {
+   "err": 0,
+   "max_us": 4031,
+   "ok": 1370,
+   "p50_us": 1607,
+   "p99_us": 3199,
+   "sent": 1368,
+   "t": 20
+  },
+  {
+   "err": 0,
+   "max_us": 4415,
+   "ok": 1365,
+   "p50_us": 1615,
+   "p99_us": 3119,
+   "sent": 1367,
+   "t": 21
+  },
+  {
+   "err": 0,
+   "max_us": 4639,
+   "ok": 1371,
+   "p50_us": 1631,
+   "p99_us": 3327,
+   "sent": 1369,
+   "t": 22
+  },
+  {
+   "err": 0,
+   "max_us": 3423,
+   "ok": 1364,
+   "p50_us": 1591,
+   "p99_us": 2975,
+   "sent": 1367,
+   "t": 23
+  },
+  {
+   "err": 0,
+   "max_us": 5407,
+   "ok": 1374,
+   "p50_us": 1623,
+   "p99_us": 3359,
+   "sent": 1371,
+   "t": 24
+  },
+  {
+   "err": 0,
+   "max_us": 4159,
+   "ok": 1368,
+   "p50_us": 1623,
+   "p99_us": 3119,
+   "sent": 1368,
+   "t": 25
+  }
+ ],
+ "start_unix": 1798834685.638633,
+ "summary": {
+  "connection_errors": 0,
+  "expected_rejects": 0,
+  "forced_resets": 0,
+  "latency_from_intended_send": {
+   "count": 27392,
+   "max_us": 5903,
+   "mean_us": 1614.7179103387848,
+   "min_us": 128,
+   "p50_us": 1574,
+   "p90_us": 2371,
+   "p95_us": 2607,
+   "p999_us": 4131,
+   "p99_us": 3125
+  },
+  "latency_service": {
+   "count": 27392,
+   "max_us": 4025,
+   "mean_us": 633.2520443925225,
+   "min_us": 31,
+   "p50_us": 549,
+   "p90_us": 1073,
+   "p95_us": 1298,
+   "p999_us": 2919,
+   "p99_us": 1844
+  },
+  "max_success_gap_s": 0.005600191999999282,
+  "measured_seconds": 20.0,
+  "offered_rps": 1370.0,
+  "ok": 27392,
+  "outage_gaps_s": [],
+  "sent": 27392,
+  "stale_connection_retries": 0,
+  "throughput_rps": 1369.6,
+  "timeouts": 0,
+  "unexpected_status": 0
+ },
+ "clock_khz": {
+  "mean": 1537114.7721518988,
+  "min": 399779.0,
+  "max": 4099909.0,
+  "n": 79
+ },
+ "resources": {
+  "avg_cpu_cores": 0.35162064701769363,
+  "cpu_seconds": 6.9399999999999995,
+  "rss_mb_peak": 40.48828125,
+  "rss_mb_mean": 40.43379934210526,
+  "rss_mb_end": 40.48828125,
+  "threads_max": 1,
+  "samples": 76,
+  "loadgen_avg_cpu_cores": 0.07940913052211161,
+  "idle_rss_mb": 37.3828125,
+  "idle_threads": 1
+ },
+ "startup_ready_s": 0.10169720649719238,
+ "service": "python-tuned",
+ "vcpus": 1,
+ "rep": 1,
+ "cpu_busy_before": 0.04985213350232365,
+ "t_run_start": 1798834685.1933372,
+ "probe": {
+  "mops": 407.4,
+  "seconds": 0.5891,
+  "before": {
+   "mean_khz": 711272.0,
+   "pkg_temp_c": 55.0,
+   "rapl_uj": null,
+   "t": 1798834684.6007788,
+   "throttle_core": 2268.0,
+   "throttle_pkg": 2801.0
+  },
+  "after": {
+   "mean_khz": 4601527.0,
+   "pkg_temp_c": 95.0,
+   "rapl_uj": null,
+   "t": 1798834685.1932373,
+   "throttle_core": 2269.0,
+   "throttle_pkg": 2802.0
+  }
+ },
+ "probe_waits": 0,
+ "machine_start": {
+  "mean_khz": 4601527.0,
+  "pkg_temp_c": 95.0,
+  "rapl_uj": null,
+  "t": 1798834685.1933136,
+  "throttle_core": 2269.0,
+  "throttle_pkg": 2802.0
+ },
+ "machine_end": {
+  "mean_khz": 400000.0,
+  "pkg_temp_c": 55.0,
+  "rapl_uj": null,
+  "t": 1798834712.141243,
+  "throttle_core": 2271.0,
+  "throttle_pkg": 2804.0
+ },
+ "user_touched": false,
+ "attempts": 1
+}
