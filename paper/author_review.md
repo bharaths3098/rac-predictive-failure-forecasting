@@ -4,7 +4,7 @@ This list is the record of what is verified, what is not, and what only the auth
 
 ## 1. References
 
-The bibliography has 45 entries. In the second revision every entry except the two noted below was checked against a publisher, proceedings, arXiv or index page (authors, title, venue, year, and pages or DOI where the entry gives them); fields that the sources did not confirm or that disagreed between sources were left out of the entry instead of guessed.
+The bibliography has 45 entries. In the second revision every entry was checked against a publisher, proceedings, arXiv or index page (authors, title, venue, year, and pages or DOI where the entry gives them); fields that the sources did not confirm or that disagreed between sources were left out of the entry instead of guessed.
 
 | Reference | Status |
 |---|---|
@@ -17,10 +17,10 @@ The bibliography has 45 entries. In the second revision every entry except the t
 | Gan 2019 (DeathStarBench) | title, venue and DOI confirmed; pages not confirmed and the author list is abbreviated ("and others") |
 | Olston 2017 (TensorFlow-Serving) | arXiv 1712.06139, authors confirmed; the sources disagree on whether it appeared at a NIPS 2017 workshop or the main conference, so it is cited as a preprint |
 | Carvalho 2019 | journal, volume, article number and DOI confirmed; the middle names and the order of the authors vary between listings, so check them on the journal page |
-| Balasubramanian et al. 2017 | authors, title, DOI confirmed; **pages and venue disagree between sources** (HotOS '17 proceedings 156-161 or SIGOPS Operating Systems Review 51(1) 94-99); pages left out of the entry; choose one |
-| Zhang et al. 2022 | authors, title and ASE 2022 Industry Showcase confirmed; the conference page gives an **average overhead of about 1.75x**, slide 22 says **1.77x**; the text says "roughly 1.75 times"; read the full text and use its number; proceedings details (pages, DOI) not retrieved |
-| Saxena et al. 2008 (damage propagation) | taken from the readme of the NASA download (PHM08, Denver, October 2008); add page numbers or DOI from the proceedings |
-| Burn | software citation (version 0.22.1, github.com/tracel-ai/burn, accessed 1 January 2027); the year is "n.d."; check whether the project provides a formal citation (for example a CITATION file) and whether "Tracel AI" is the author form it requests |
+| Balasubramanian et al. 2017 | authors, title, DOI and pages 156-161 (HotOS '17 proceedings) confirmed in the Crossref record; the 94-99 range belongs to the later SIGOPS Operating Systems Review reprint and is not used |
+| Zhang et al. 2022 | read in full: the abstract gives an average overhead of 1.77 times over C (1.96 times on the algorithm benchmarks and 1.35 times on the game benchmarks) and 52.7 % of the overhead from out-of-bounds checks; the text now says 1.77; DOI confirmed; the proceedings page range was not found (six pages) and is left out |
+| Saxena et al. 2008 (damage propagation) | authors, title, venue (2008 International Conference on Prognostics and Health Management), pages 1-9 and DOI 10.1109/PHM.2008.4711414 confirmed in the Crossref record |
+| Burn | author form and title taken from the project's own CITATION.cff (Simard, Fortier-Dubois, Tadjibaev, Lagrange, Burn Framework Contributors); year 2026 from the crates.io release date of the version used (0.22.1, 20 October 2026) |
 | Białecki and Pańczyk 2021 (Svelte against Angular, slide 22) | **not found**, therefore not cited; verify before adding |
 
 ## 2. Decisions that belong to the author
@@ -31,7 +31,6 @@ The bibliography has 45 entries. In the second revision every entry except the t
 
 ## 3. Claims worth a second look
 
-* "Roughly 1.75 times" overhead (Zhang et al.): see above.
 * The Java memory figure includes the 256 MB initial heap that was configured; the manuscript says so.
 * The lower Java tail at heavy load than at light load is attributed to JIT warm-up as a possibility, not as a finding.
 * The explanation of the residual differences between learning frameworks (Adam epsilon placement, summation order) is stated as untested.
